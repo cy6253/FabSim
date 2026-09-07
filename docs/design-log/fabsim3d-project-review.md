@@ -35,3 +35,8 @@ metadata:
 **How to apply:** 다음 구현은 M1c(코어 검토 적용)부터. 새 기능을 논의할 때 이 문서의 층 구조에서 어느 층인지 먼저 자리를 잡는다. 코어를 더 다듬는 것보다 빈 층을 채우는 게 구현 용이성에 더 기여한다.
 
 관련: [[fabsim3d-goal]], [[fabsim3d-operator-set]], [[fabsim3d-architecture]], [[fabsim3d-m1]], [[fabsim3d-verification-log]]
+
+**2026-09-06 갱신 — 이 문서가 미설계로 꼽은 층은 전부 채워졌고 로드맵은 전부 닫혔다.**
+재질·공정 데이터화(M3 4단계), 프로젝트 모델·실행기(M3 5단계), 교육 계층(M4), 테스트·배포(M5).
+층별 성숙도 표는 이제 역사 기록으로 읽어야 한다. 현재 상태는 [[fabsim3d-m3]], [[fabsim3d-m4]],
+[[fabsim3d-improvement-review]] 를 본다.

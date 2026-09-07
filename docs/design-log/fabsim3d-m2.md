@@ -53,3 +53,7 @@ M2는 나머지 연산자 8종을 구현하는 단계다. 방식은 M1c에서 �
 - **파이썬 정본 정리:** `m1a_core.py`는 원시연산 참조이고 그 op_deposit/op_etch는 오라클; 정본 연산자는 m1c_uf_check/m2_*.py. 파일 머리와 README에 명시.
 - 프로토타입 HTML 6개를 `web/prototype/`에 커밋해 clone으로도 따라가게 함.
 - 남은 구조적 문제: **두 HTML(m1b-core, m2-ops)이 코어를 통째로 중복**한다 — 단일 파일 아티팩트 제약 때문이고, M3 실제 빌드에서 모듈 하나로 합친다. m1b-core에는 이번 최적화를 적용하지 않았다(적대적 보이드 데모 전용).
+
+**이어지는 문서:** M2 이후 실제 빌드는 [[fabsim3d-m3]], 교육 계층·마무리는 [[fabsim3d-m4]],
+물리 모델 재점검은 [[fabsim3d-physics-review]], 완성 직전 검토는 [[fabsim3d-improvement-review]].
+이 문서의 `web/prototype/m2-ops.html`은 앱으로 대체됐고 참고용이다.

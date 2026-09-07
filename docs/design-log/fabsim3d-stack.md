@@ -17,3 +17,8 @@ metadata:
 **How to apply:** 코어 수치 연산(EDT, flood fill, 가시성 광선)은 내가 한 번 작성하고 한국어 주석을 충실히 달아 이후 건드릴 일이 없게 한다. 사용자가 자주 손댈 공정 연산자는 30~50줄 수준으로 짧게 유지한다. **React를 도입한다** (2026-09-04 확정 — 노드 에디터를 React Flow로 정했기 때문). 단 시뮬레이션 코어는 프레임워크 무관한 순수 TS로 유지한다. 기존 Unity 코드는 명세서로 활용(선택비 테이블, 재질 목록, 노드 구성, 마스크 디자이너 UX) 하되 컬럼 기반 루프는 이식하지 않는다 — [[fabsim3d-column-assumption]].
 
 관련: [[fabsim3d-goal]], [[fabsim3d-deposition-decision]], [[fabsim3d-connectivity-primitive]]
+
+**2026-09-05 전제 변경 — 개발 PC에 Node가 생겼다.** M1·M2를 단일 HTML 아티팩트로
+우회하게 만든 제약이 사라졌다. 현재 Node v24.12.0 / npm 11.7.0 / Python 3.12.10.
+실제 앱은 `web/app/`에 Vite + React 18 + TypeScript + Three.js + Vitest로 빌드된다.
+`web/prototype/`의 단일 HTML들은 그 시절 산물이고 참고용으로만 남아 있다.
