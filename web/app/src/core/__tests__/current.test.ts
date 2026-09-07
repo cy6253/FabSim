@@ -1,0 +1,139 @@
+/**
+ * 전류 모델 — 저항체·다이오드·MOSFET이 같은 규칙 하나에서 나오는가.
+ *
+ * 2D 파이썬 프로토타입(`web/reference/m6_current.py`)이 3/3 통과한 것을 3D에서
+ * 재현한다. 검사하는 것은 숫자가 아니라 **관계**다 — 정성적 근사라 전류값 자체는
+ * 실제 소자와 다르고, 격자를 바꾸면 값도 바뀐다. 지켜야 하는 것은 방향과 자릿수다.
+ *
+ * 셋 다 코어에 소자 이름이 없다는 같은 주장을 검사한다. 구조만 다르다.
+ */
+import { describe, it, expect } from "vitest";
+import { createSim, at, type Sim } from "../grid";
+import { solveCurrent, terminalCurrent, DEFAULT_KNOBS, type Electrode } from "../ops/current";
+
+const MAT = (s: Sim, id: string) => s.lib.mat.index[id];
+
+function box(
+  s: Sim, mat: Uint8Array, x0: number, x1: number, y0: number, y1: number,
+  z0: number, z1: number, m: number,
+  conc?: { field: Float32Array; value: number },
+) {
+  for (let z = z0; z < z1; z++)
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
+        const i = at(s, x, y, z);
+        mat[i] = m;
+        if (conc) conc.field[i] = conc.value;
+      }
+}
+
+function cellsOf(s: Sim, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) {
+  const out: number[] = [];
+  for (let z = z0; z < z1; z++)
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) out.push(at(s, x, y, z));
+  return Int32Array.from(out);
+}
+
+/** 도너·억셉터 필드 두 벌. net doping = donor − acceptor. */
+function fields(s: Sim) {
+  const n = s.lib.sp.count;
+  return Array.from({ length: n }, () => new Float32Array(s.N));
+}
+const DONOR = (s: Sim) => {
+  for (let k = 0; k < s.lib.sp.count; k++) if (s.lib.sp.isDonor[k]) return k;
+  throw new Error("도너 종이 없다");
+};
+const ACCEPTOR = (s: Sim) => {
+  for (let k = 0; k < s.lib.sp.count; k++) if (!s.lib.sp.isDonor[k]) return k;
+  throw new Error("억셉터 종이 없다");
+};
+
+const run = (s: Sim, mat: Uint8Array, conc: Float32Array[], el: Electrode[]) =>
+  solveCurrent(s, mat, conc, el, DEFAULT_KNOBS, { iters: 40, sweeps: 200 });
+
+describe("전류 — 하나의 규칙에서 세 소자가 나온다", () => {
+  it("저항체: 균일 도핑 막대는 옴이어야 한다", () => {
+    const s = createSim(24, 6, 10);
+    const mat = new Uint8Array(s.N);
+    const conc = fields(s);
+    const nd = DONOR(s);
+    box(s, mat, 0, 24, 0, 6, 2, 8, MAT(s, "Si"), { field: conc[nd], value: 1.0 });
+    box(s, mat, 0, 3, 0, 6, 2, 8, MAT(s, "W"));
+    box(s, mat, 21, 24, 0, 6, 2, 8, MAT(s, "W"));
+    const a = cellsOf(s, 0, 3, 0, 6, 2, 8);
+    const b = cellsOf(s, 21, 24, 0, 6, 2, 8);
+
+    const fwd = run(s, mat, conc, [{ cells: a, volts: 2 }, { cells: b, volts: 0 }]);
+    const rev = run(s, mat, conc, [{ cells: a, volts: -2 }, { cells: b, volts: 0 }]);
+    const iF = terminalCurrent(s, fwd, a);
+    const iR = terminalCurrent(s, rev, a);
+
+    expect(fwd.converged).toBe(true);
+    expect(iF).toBeGreaterThan(0);
+    expect(iR).toBeLessThan(0);
+    // 대칭이어야 한다 — 솔버가 방향에 편향을 갖지 않는다는 대조군
+    expect(Math.abs(iF / iR)).toBeCloseTo(1, 2);
+  });
+
+  it("다이오드: 순방향이 역방향을 자릿수로 이겨야 한다", () => {
+    const s = createSim(24, 6, 10);
+    const mat = new Uint8Array(s.N);
+    const conc = fields(s);
+    const nd = DONOR(s), na = ACCEPTOR(s);
+    box(s, mat, 0, 12, 0, 6, 2, 8, MAT(s, "Si"), { field: conc[na], value: 1.0 });
+    box(s, mat, 12, 24, 0, 6, 2, 8, MAT(s, "Si"), { field: conc[nd], value: 1.0 });
+    box(s, mat, 0, 3, 0, 6, 2, 8, MAT(s, "W"));
+    box(s, mat, 21, 24, 0, 6, 2, 8, MAT(s, "W"));
+    const anode = cellsOf(s, 0, 3, 0, 6, 2, 8);
+    const cathode = cellsOf(s, 21, 24, 0, 6, 2, 8);
+
+    const bias = (v: number) =>
+      terminalCurrent(s, run(s, mat, conc, [
+        { cells: anode, volts: v }, { cells: cathode, volts: 0 },
+      ]), anode);
+
+    const f2 = bias(2), f1 = bias(1), f05 = bias(0.5), r2 = bias(-2);
+    // 순방향은 단조 증가한다
+    expect(f05).toBeLessThan(f1);
+    expect(f1).toBeLessThan(f2);
+    // 그리고 역방향을 크게 이긴다 — 이것이 정류다
+    expect(Math.abs(f2 / r2)).toBeGreaterThan(100);
+  });
+
+  it("MOSFET: 게이트가 채널을 연다 — 코어에는 소자 이름이 없다", () => {
+    const s = createSim(28, 6, 14);
+    const mat = new Uint8Array(s.N);
+    const conc = fields(s);
+    const nd = DONOR(s), na = ACCEPTOR(s);
+    const top = 8;
+    // 옅은 p 바디. 옅어야 공핍이 깊이 들어가 표면이 유일한 통로가 된다
+    box(s, mat, 0, 28, 0, 6, 2, top, MAT(s, "Si"), { field: conc[na], value: 0.02 });
+    // 얕은 n+ 소스/드레인 — 채널보다 깊으면 바디 우회로가 생긴다
+    box(s, mat, 2, 11, 0, 6, top - 2, top, MAT(s, "Si"), { field: conc[nd], value: 3.0 });
+    box(s, mat, 17, 26, 0, 6, top - 2, top, MAT(s, "Si"), { field: conc[nd], value: 3.0 });
+    // 게이트 산화막은 표면에 **닿아야** 하고, 게이트는 두 접합을 한 칸씩 덮어야 한다
+    box(s, mat, 10, 18, 0, 6, top, top + 1, MAT(s, "SiO2"));
+    box(s, mat, 10, 18, 0, 6, top + 1, top + 4, MAT(s, "W"));
+    box(s, mat, 2, 6, 0, 6, top, top + 3, MAT(s, "W"));
+    box(s, mat, 22, 26, 0, 6, top, top + 3, MAT(s, "W"));
+
+    const src = cellsOf(s, 2, 6, 0, 6, top, top + 3);
+    const drn = cellsOf(s, 22, 26, 0, 6, top, top + 3);
+    const gate = cellsOf(s, 10, 18, 0, 6, top + 1, top + 4);
+
+    const idAt = (vg: number) =>
+      Math.abs(terminalCurrent(s, run(s, mat, conc, [
+        { cells: src, volts: 0 }, { cells: drn, volts: 1 }, { cells: gate, volts: vg },
+      ]), drn));
+
+    const off = idAt(0);
+    const on = idAt(3);
+    const mid = idAt(1.5);
+
+    // 켜지는 방향이 맞고, 문턱을 넘으면 확실히 커진다
+    expect(on).toBeGreaterThan(mid);
+    expect(mid).toBeGreaterThan(off);
+    expect(on / Math.max(off, 1e-30)).toBeGreaterThan(50);
+  });
+});
