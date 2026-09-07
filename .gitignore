@@ -46,3 +46,9 @@ dist/
 
 # 브라우저 스모크 스크린샷
 web/app/shots/
+
+# app build/test artifacts
+web/app/node_modules/
+web/app/dist/
+web/app/shots/
+web/app/dev.log
