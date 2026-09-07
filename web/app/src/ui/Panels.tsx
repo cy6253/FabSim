@@ -24,8 +24,42 @@ export function Legend(p: {
   voidCount: number;
   /** 도핑 보기 중인가. 그때는 화면에 재질 색이 하나도 안 나온다. */
   doping?: boolean;
+  /** 전압 보기 중인가. 범례가 전위 눈금으로 바뀐다. */
+  voltage?: { lo: number; hi: number };
 }) {
   const items = [...p.present].filter((m) => m !== EMPTY).sort((a, b) => a - b);
+
+  /*
+   * 전압 보기에서도 재질 색은 하나도 안 나온다. 범례가 재질을 계속 보여 주면
+   * 화면에 없는 색의 이름표가 되는데, 그건 없는 것보다 나쁘다.
+   */
+  if (p.voltage) {
+    const { lo, hi } = p.voltage;
+    return (
+      <div className="legend">
+        <span className="chip" title="전극 중 가장 낮은 전위">
+          <i style={{ background: "rgb(58,122,224)" }} />
+          {lo.toFixed(2)} V
+        </span>
+        <span className="chip" title="두 전극 사이 — 여기서 전압이 떨어진다">
+          <i style={{ background: "rgb(130,130,138)" }} />
+          중간
+        </span>
+        <span className="chip" title="전극 중 가장 높은 전위">
+          <i style={{ background: "rgb(226,86,62)" }} />
+          {hi.toFixed(2)} V
+        </span>
+        <span className="chip" title="공핍된 곳 — 캐리어를 잃어 전류가 못 지나간다">
+          <i style={{ background: "rgb(34,45,64)" }} />
+          공핍
+        </span>
+        <span className="chip" title="절연체와 진공 — 전위가 정의되지 않는다">
+          <i style={{ background: "rgb(56,60,66)" }} />
+          안 통함
+        </span>
+      </div>
+    );
+  }
 
   /**
    * 도핑 보기에서는 모든 재질이 농도 색으로 덮이므로 재질 범례가 거짓이 된다.

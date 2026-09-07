@@ -17,6 +17,7 @@
  */
 import type { Project } from "../core/project/types";
 import type { Diagnostic } from "../core/education/diagnostics";
+import type { MeasurePoint, MeasureRequest } from "../core/runner/executor";
 
 export interface StepMeta {
   nodeId: string;
@@ -43,6 +44,14 @@ export interface ViewOptions {
   hidden: number[];
   /** 재질 대신 net doping을 칠한다. */
   doping: boolean;
+  /**
+   * 재질 대신 마지막으로 푼 전위를 칠한다.
+   *
+   * 도핑과 같은 자리의 토글이지만 조건이 하나 더 있다 — 이 단계에서 측정을
+   * 한 번은 돌렸어야 한다. 계산이 무거워서 화면을 바꿀 때마다 자동으로 풀 수
+   * 없기 때문이다. 결과가 없으면 워커가 그냥 재질 색으로 돌려보낸다.
+   */
+  voltage: boolean;
   showVoids: boolean;
   showDiff: boolean;
 }
@@ -59,7 +68,12 @@ export type ToWorker =
    */
   | { type: "run"; leaf: string; upTo?: number; token: number; view: ViewOptions }
   /** 계산은 그대로 두고 보는 방식만 바꾼다 (절단·완화·숨김·도핑). */
-  | { type: "mesh"; token: number; view: ViewOptions };
+  | { type: "mesh"; token: number; view: ViewOptions }
+  /**
+   * 전류를 푼다. 자동으로 돌지 않는 유일한 계산이다 — 공정 한 단계보다 훨씬
+   * 무거워서 편집 루프에 얹으면 편집이 멈춘다. 사용자가 누를 때만 돈다.
+   */
+  | { type: "measure"; token: number; req: MeasureRequest; view: ViewOptions };
 
 export type FromWorker =
   | { type: "ready" }
@@ -93,6 +107,14 @@ export type FromWorker =
       conc: Float32Array[];
       /** 직전 단계 대비 변경분. 1 = 추가, 2 = 제거. 첫 단계면 없다. */
       diff?: Uint8Array;
+      /**
+       * 이 단계까지 놓인 전극과, 그것이 이 구조에서 실제로 닿은 칸 수.
+       *
+       * 측정을 돌리기 **전에** 필요하다 — 훑을 전극을 고르는 것도, 마스크
+       * 아래에 닿을 것이 없다고 짚어 주는 것도 측정 전에 해야 뜻이 있다.
+       * 컬럼을 한 번 훑는 일이라 단계당 몇 ms다.
+       */
+      electrodes: { nodeId: string; name: string; volts: number; cells: number }[];
     }
   | {
       type: "meshData";
@@ -114,5 +136,29 @@ export type FromWorker =
       color: Float32Array;
       triangles: number;
       /** 메시를 만드는 데 걸린 시간 [ms]. 단계바에 보인다. */
+      ms: number;
+    }
+  | {
+      type: "measureProgress";
+      token: number;
+      index: number;
+      total: number;
+      point: MeasurePoint;
+    }
+  | {
+      type: "measureData";
+      token: number;
+      step: number;
+      /** 칸 수까지 같이 준다 — 0이면 마스크 아래에 닿을 것이 없었다는 뜻이다. */
+      electrodes: { nodeId: string; name: string; volts: number; cells: number }[];
+      points: MeasurePoint[];
+      /** 스윕한 전극. 없으면 한 점만 푼 것이다. */
+      sweepId?: string;
+      /** 마지막 점의 전위 범위. 단면 색 범례가 쓴다. */
+      vLo: number;
+      vHi: number;
+      /** 최대 공핍 반폭 [복셀]. */
+      depletionW: number;
+      converged: boolean;
       ms: number;
     };

@@ -121,6 +121,52 @@ function dopingColor(
   return [base + (hue[0] - base) * t, base + (hue[1] - base) * t, base + (hue[2] - base) * t];
 }
 
+/* ------------------------------------------------------------- 전압 보기 */
+
+/** 전압 보기가 필요로 하는 것 전부. 마지막으로 푼 결과를 그대로 들고 다닌다. */
+export interface VoltageField {
+  V: Float32Array;
+  /** 각 칸의 전도도. 0인 칸에는 전위가 정의되지 않는다 — 회색으로 둔다. */
+  sigma: Float32Array;
+  lo: number;
+  hi: number;
+  /** 공핍 정도 0..1. 공핍된 곳을 어둡게 해 접합이 어디까지 벌어졌는지 보인다. */
+  depletion?: Float32Array;
+}
+
+/** 낮은 쪽 파랑, 가운데 회색, 높은 쪽 붉은색. */
+const VLO: [number, number, number] = [58, 122, 224];
+const VMID: [number, number, number] = [130, 130, 138];
+const VHI: [number, number, number] = [226, 86, 62];
+
+/**
+ * 전위를 색으로.
+ *
+ * 도핑과 달리 **선형 눈금**이다. 전위는 자릿수로 읽는 양이 아니라 차이로 읽는
+ * 양이고, 학생이 보아야 하는 것은 "어디서 전압이 떨어지는가"다 — 로그로 칠하면
+ * 그 기울기가 사라진다.
+ *
+ * σ가 0인 칸은 방정식이 없어 V가 그냥 0으로 남아 있다. 그걸 그대로 칠하면
+ * 절연체가 전부 "중간 전위"로 보인다. 어두운 회색으로 빼 둔다.
+ */
+export function voltageTint(f: VoltageField, i: number): [number, number, number] {
+  if (!(f.sigma[i] > 0)) return [56, 60, 66];
+  const span = f.hi - f.lo;
+  const t = span > 0 ? Math.max(0, Math.min(1, (f.V[i] - f.lo) / span)) : 0.5;
+  const u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+  const a = t < 0.5 ? VLO : VMID;
+  const b = t < 0.5 ? VMID : VHI;
+  let c: [number, number, number] = [
+    a[0] + (b[0] - a[0]) * u,
+    a[1] + (b[1] - a[1]) * u,
+    a[2] + (b[2] - a[2]) * u,
+  ];
+  // 공핍된 곳은 어둡게. 접합이 어디까지 벌어졌는지가 색의 밝기로 읽힌다.
+  const d = f.depletion?.[i] ?? 0;
+  if (d > 0) { const k = 1 - 0.55 * Math.min(1, d); c = [c[0] * k, c[1] * k, c[2] * k]; }
+  return c;
+}
+
 /** 도핑 보기가 필요로 하는 것 전부. 단면·3D·내보내기가 같은 모양을 쓴다. */
 export interface DopingField {
   conc: Float32Array[];

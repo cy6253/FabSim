@@ -544,3 +544,43 @@ button.danger { background: #3a1f26; border-color: #5b2b35; color: #ffb3ba; padd
   .modal { padding: 8px; }
   .modal-box { padding: 10px; max-height: 94vh; }
 }
+
+/* ------------------------------------------------------------- 측정 패널 */
+
+/*
+ * 전극 표 · 스윕 설정 한 줄 · I–V 곡선 · 단서.
+ *
+ * 단서(.caveat)를 곡선 **아래**가 아니라 패널 끝에 붙박이로 둔 이유: 이 화면이
+ * 내놓는 숫자는 임의 단위다. 곡선만 보고 창을 닫으면 그 사실을 못 본 채로
+ * 나가게 되므로, 결과가 있든 없든 늘 같은 자리에 있어야 한다.
+ */
+.measure .els td:first-child { font-weight: 600; }
+.measure .els tr.dim td { color: var(--dim); }
+
+.sweeprow {
+  display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;
+  margin-top: 10px;
+}
+.sweeprow label { display: flex; flex-direction: column; gap: 3px; }
+.sweeprow label span { color: var(--dim); font-size: 12px; }
+.sweeprow label.narrow input { width: 66px; }
+.sweeprow label.inline {
+  flex-direction: row; align-items: center; gap: 6px;
+  color: var(--dim); white-space: nowrap;
+}
+.sweeprow button.primary {
+  border-color: var(--accent); color: #dceaf6;
+  padding: 5px 14px;
+}
+.sweeprow button.primary:disabled { opacity: 0.55; }
+
+.ivchart { margin-top: 12px; }
+.ivchart canvas { width: 100%; height: 130px; display: block; border-radius: 4px; }
+.ivchart .voidline { color: var(--dim); }
+
+.caveat {
+  margin: 12px 0 0; padding: 8px 10px;
+  border: 1px solid var(--line); border-left: 3px solid #b8863a;
+  border-radius: 3px; color: var(--dim); line-height: 1.6;
+}
+.caveat b { color: #d8b478; }

@@ -775,12 +775,17 @@ function opImplant(mat,conc,sp,mask,rp,drp,dose,dx,dy){
       const d=entry-z;
       zw[z-z0]=Math.exp(-((d-rp)*(d-rp))/(2*sd*sd));
     }
+    // 격자 밖으로 튄 이온은 잃는 것이 아니라 되비친다 — 격자는 무한한 웨이퍼를
+    // 들여다보는 창이다. 버리면 마스크 없는 균일 주입이 가장자리에서 균일하지
+    // 않게 된다(실측 14%). TS 코어의 opImplant와 같이 고쳤다.
     for(let oy=-R;oy<=R;oy++){
-      const ty=y+oy;
+      let ty=y+oy;
+      if(ty<0)ty=-ty-1; else if(ty>=NY)ty=2*NY-ty-1;
       if(ty<0||ty>=NY)continue;
       const wy=lat[oy+R];
       for(let ox=-R;ox<=R;ox++){
-        const tx=x+ox;
+        let tx=x+ox;
+        if(tx<0)tx=-tx-1; else if(tx>=NX)tx=2*NX-tx-1;
         if(tx<0||tx>=NX)continue;
         const wxy=wy*lat[ox+R];
         if(wxy<1e-6)continue;

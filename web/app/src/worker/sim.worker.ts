@@ -10,14 +10,14 @@
  * 버릴 수 있다. `run(leaf, {upTo:i})`를 i를 늘려 가며 부르는 방식이라
  * 서명 캐시 덕에 매번 딱 한 노드씩만 실제로 계산된다.
  */
-import { Executor, StepError, type Frame } from "../core/runner/executor";
+import { Cancelled, Executor, StepError, type Frame, type MeasureRequest } from "../core/runner/executor";
 import { chainTo, indexGraph } from "../core/project/graph";
 import { analyze } from "../core/education/diagnostics";
 import { diffMask } from "../core/education/measure";
 import { NODE_SPEC_BY_TYPE } from "../core/project/nodes";
 import { buildMesh, buildSmoothMesh } from "../core/render/mesh";
 import { acceptorsOf, donorsOf } from "../core/library";
-import type { DopingField } from "../core/render/slice";
+import type { DopingField, VoltageField } from "../core/render/slice";
 import type { Project } from "../core/project/types";
 import type { FromWorker, StepMeta, ToWorker, ViewOptions } from "./protocol";
 
@@ -29,6 +29,15 @@ let project: Project | null = null;
 let current = 0;
 /** 메시 일련번호. 늦게 도착한 옛 메시를 화면이 가려낼 수 있게 매긴다. */
 let meshSeq = 0;
+
+/**
+ * 마지막으로 푼 전류 해.
+ *
+ * 여기 남겨 두는 이유는 단면 색칠 때문이다. 절단 슬라이더를 움직일 때마다
+ * 전류를 다시 풀 수는 없다 — 공정 한 단계보다 훨씬 무겁다. 어느 단계의
+ * 답인지를 같이 들고 있다가, 보고 있는 단계가 그 단계일 때만 칠한다.
+ */
+let solved: { signature: string; field: VoltageField } | null = null;
 
 const post = (m: FromWorker, transfer?: Transferable[]) =>
   transfer ? ctx.postMessage(m, transfer) : ctx.postMessage(m);
@@ -113,6 +122,9 @@ function sendMesh(v: ViewOptions, token: number) {
     hidden: new Set(v.hidden),
     smooth: v.smooth,
     doping: v.doping ? dopingFieldOf(held.conc) : undefined,
+    // 이 단계에서 실제로 푼 답이 있을 때만 칠한다. 다른 단계의 전위를 그리면
+    // 구조와 색이 어긋난 그림이 되는데, 그건 틀린 것보다 나쁘다.
+    voltage: v.voltage && solved?.signature === held.signature ? solved.field : undefined,
     diff: v.showDiff ? held.diff : undefined,
   };
   const m = v.mode === "smooth" ? buildSmoothMesh(held.mat, opts) : buildMesh(held.mat, opts);
@@ -135,6 +147,14 @@ function sendMesh(v: ViewOptions, token: number) {
 function sendViewData(token: number) {
   if (!executor || !held) return;
   const g = executor.grid;
+  let electrodes: { nodeId: string; name: string; volts: number; cells: number }[] = [];
+  try {
+    electrodes = executor
+      .electrodesAt(held.leaf, held.step, held.mat)
+      .map((e) => ({ nodeId: e.nodeId, name: e.name, volts: e.volts, cells: e.cells.length }));
+  } catch {
+    // 갈래가 끊겼거나 순환이 있으면 전극도 못 센다. 그림은 그대로 보낸다.
+  }
   const mat = held.mat.slice();
   const voids = held.voids.slice();
   const diff = held.diff?.slice();
@@ -145,7 +165,7 @@ function sendViewData(token: number) {
       token,
       step: held.step,
       nx: g.nx, ny: g.ny, nz: g.nz,
-      mat, voids, conc, diff,
+      mat, voids, conc, diff, electrodes,
     },
     // 전송해 복사를 피한다. Worker 쪽 원본은 held가 들고 있어 그대로 남는다.
     [mat.buffer, voids.buffer, ...conc.map((c) => c.buffer), ...(diff ? [diff.buffer] : [])],
@@ -211,6 +231,66 @@ async function run(leaf: string, upTo: number | undefined, token: number, v: Vie
   post({ type: "done", token, steps, cacheBytes: executor.cacheBytes(), diagnostics });
 }
 
+/**
+ * 전류를 푼다.
+ *
+ * 다른 요청과 달리 **사용자가 누를 때만** 돈다. 한 점이 기본 격자에서 몇 초라
+ * 편집 루프에 얹을 수 없기 때문이다. 대신 점마다 진행을 보내고, 새 요청이
+ * 들어오면 다음 점 앞에서 스스로 멈춘다.
+ */
+async function measure(req: MeasureRequest, token: number, v: ViewOptions) {
+  if (!executor || !project) return;
+  const t0 = performance.now();
+  try {
+    const r = executor.measure(req, {
+      cancelled: () => token !== current,
+      onPoint: (index, total, point) =>
+        post({ type: "measureProgress", token, index, total, point }),
+    });
+    if (token !== current) return;
+
+    // 푼 답을 단계 서명에 묶어 둔다. 다른 단계로 옮기면 저절로 안 쓰이게 된다.
+    const frames = executor.run(req.leaf, { upTo: req.upTo });
+    const f = frames[r.step];
+    let lo = Infinity, hi = -Infinity;
+    for (const e of r.electrodes) {
+      const pt = r.points[r.points.length - 1];
+      const volts = req.sweepId === e.nodeId && Number.isFinite(pt.volts) ? pt.volts : e.volts;
+      if (volts < lo) lo = volts;
+      if (volts > hi) hi = volts;
+    }
+    if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
+    if (f) {
+      solved = {
+        signature: f.signature,
+        field: { V: r.field.V, sigma: r.field.sigma, lo, hi, depletion: r.field.depletion },
+      };
+      // 방금 푼 것을 바로 보여 준다 — 전압 보기가 켜져 있으면 색이 갈린다.
+      hold(req.leaf, r.step, frames);
+      sendMesh(v, token);
+    }
+
+    post({
+      type: "measureData",
+      token,
+      step: r.step,
+      electrodes: r.electrodes.map((e) => ({
+        nodeId: e.nodeId, name: e.name, volts: e.volts, cells: e.cells.length,
+      })),
+      points: r.points,
+      sweepId: req.sweepId,
+      vLo: lo,
+      vHi: hi,
+      depletionW: r.field.depletionW,
+      converged: r.points.every((p) => p.converged),
+      ms: Math.round(performance.now() - t0),
+    });
+  } catch (e) {
+    if (e instanceof Cancelled || token !== current) return;
+    post({ type: "error", token, ...errorOf(e) });
+  }
+}
+
 ctx.onmessage = (ev: MessageEvent<ToWorker>) => {
   const m = ev.data;
   switch (m.type) {
@@ -228,6 +308,10 @@ ctx.onmessage = (ev: MessageEvent<ToWorker>) => {
     case "mesh":
       // 계산은 건드리지 않는다. 볼 것이 아직 없으면 곧 run이 보내 준다.
       sendMesh(m.view, m.token);
+      break;
+    case "measure":
+      current = m.token;
+      void measure(m.req, m.token, m.view);
       break;
   }
 };

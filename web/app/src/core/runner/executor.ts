@@ -28,6 +28,8 @@ import {
   opSubstrate, opDeposit, opEtch, opPRCoat, opExpose, opDevelop,
   opStrip, opCMP, opImplant, opAnneal, annealPlan, opOxidize, opSilicide,
   dopantFollowsMaterial,
+  solveCurrent, terminalCurrent, electrodeCells, DEFAULT_KNOBS,
+  type CurrentResult, type ElectrodeReach,
 } from "../ops";
 import { NODE_SPEC_BY_TYPE } from "../project/nodes";
 import { chainTo, indexGraph, type GraphIndex } from "../project/graph";
@@ -102,6 +104,52 @@ export interface RunOptions {
   onFrame?: (frame: Frame, index: number, total: number) => void;
   /** true를 돌려주면 그 자리에서 멈춘다. */
   cancelled?: () => boolean;
+}
+
+/* ------------------------------------------------------------------ 측정 */
+
+/** 레시피가 놓은 전극 하나와, 그것이 이 단계의 구조에서 실제로 닿은 칸. */
+export interface ElectrodeSpec {
+  nodeId: string;
+  name: string;
+  volts: number;
+  reach: ElectrodeReach;
+  /** 비어 있으면 마스크 아래에 닿을 것이 없다는 뜻이다. 화면이 그걸 짚어야 한다. */
+  cells: Int32Array;
+}
+
+/** 스윕 한 점. 모든 전극의 전류를 같이 담는다 — 합이 0에 가까운지가 검산이다. */
+export interface MeasurePoint {
+  volts: number;
+  /** 전극 노드 id → 그 전극에서 빠져나가는 전류. */
+  currents: Record<string, number>;
+  converged: boolean;
+  ms: number;
+}
+
+export interface MeasureRequest {
+  leaf: string;
+  /** 이 단계의 구조에서 잰다 (0-기반, 포함). */
+  upTo: number;
+  /**
+   * 전압을 훑을 전극 노드 id. 없으면 레시피에 적힌 전압 그대로 한 점만 푼다.
+   * 그 한 점이 곧 단면 전압 그림이 된다.
+   */
+  sweepId?: string;
+  from?: number;
+  to?: number;
+  points?: number;
+  iters?: number;
+  sweeps?: number;
+}
+
+export interface MeasureResult {
+  step: number;
+  electrodes: ElectrodeSpec[];
+  points: MeasurePoint[];
+  /** 마지막으로 푼 점의 결과. 단면 색칠이 읽는다. */
+  field: CurrentResult;
+  ms: number;
 }
 
 export class Cancelled extends Error {
@@ -587,6 +635,96 @@ export class Executor {
     return out;
   }
 
+  /**
+   * 이 갈래에서 upTo 단계까지 놓인 전극들.
+   *
+   * 전극이 닿는 칸은 **그 단계의 구조**가 정한다 — 같은 노드라도 나중 단계에서
+   * 위에 금속을 덮으면 탐침이 닿는 곳이 달라진다. 그래서 mat을 받아야 한다.
+   */
+  electrodesAt(leafId: string, upTo: number, mat: Uint8Array): ElectrodeSpec[] {
+    const chain = chainTo(this.project, leafId, this.graph).filter(
+      (n) => !NODE_SPEC_BY_TYPE[n.type]?.asset,
+    );
+    const last = Math.min(upTo, chain.length - 1);
+    const out: ElectrodeSpec[] = [];
+    for (let i = 0; i <= last; i++) {
+      const n = chain[i];
+      if (n.type !== "electrode") continue;
+      const reach = String(n.params.reach ?? "metal") as ElectrodeReach;
+      out.push({
+        nodeId: n.id,
+        name: String(n.params.name ?? "전극"),
+        volts: Number(n.params.volts ?? 0),
+        reach,
+        cells: electrodeCells(this.sim, mat, this.maskFor(n), reach),
+      });
+    }
+    return out;
+  }
+
+  /**
+   * 전류를 푼다. 스윕이면 여러 점을, 아니면 한 점을.
+   *
+   * 점 사이에 전위를 물려준다 — 전압을 조금 옮긴 다음 점은 앞 해가 이미 거의
+   * 답이라 훨씬 적은 스윕으로 끝난다. 첫 점만 제값을 치른다.
+   */
+  measure(
+    req: MeasureRequest,
+    opt: { onPoint?: (i: number, total: number, p: MeasurePoint) => void; cancelled?: () => boolean } = {},
+  ): MeasureResult {
+    const t0 = Date.now();
+    const frames = this.run(req.leaf, { upTo: req.upTo, cancelled: opt.cancelled });
+    if (!frames.length) throw new Error("계산된 단계가 없습니다");
+    const f = frames[frames.length - 1];
+    const step = frames.length - 1;
+    const mat = this.materialOf(f);
+    const conc = f.conc;
+    const els = this.electrodesAt(req.leaf, step, mat);
+    if (els.length < 2)
+      throw new Error(
+        `전극이 ${els.length}개입니다. 전류가 흐르려면 최소 둘이 필요합니다 — 레시피에 전극 노드를 더하세요`,
+      );
+
+    const npt = Math.max(1, Math.min(41, req.points ?? 1));
+    const sweeping = req.sweepId !== undefined && npt > 1;
+    const from = req.from ?? 0;
+    const to = req.to ?? 0;
+    const points: MeasurePoint[] = [];
+    let seed: Float32Array | undefined;
+    let field: CurrentResult | undefined;
+
+    for (let k = 0; k < npt; k++) {
+      if (opt.cancelled?.()) throw new Cancelled();
+      const v = sweeping ? from + ((to - from) * k) / (npt - 1) : 0;
+      const live = els.map((e) => ({
+        cells: e.cells,
+        volts: sweeping && e.nodeId === req.sweepId ? v : e.volts,
+      }));
+      const pt0 = Date.now();
+      const r = solveCurrent(this.sim, mat, conc, live, DEFAULT_KNOBS, {
+        iters: req.iters ?? 8,
+        sweeps: req.sweeps ?? 150,
+        seedV: seed,
+        cancelled: opt.cancelled,
+      });
+      seed = r.V;
+      field = r;
+      const currents: Record<string, number> = {};
+      for (let q = 0; q < els.length; q++)
+        currents[els[q].nodeId] = els[q].cells.length ? terminalCurrent(this.sim, r, els[q].cells) : 0;
+      const p: MeasurePoint = {
+        volts: sweeping ? v : NaN,
+        currents,
+        converged: r.converged,
+        ms: Date.now() - pt0,
+      };
+      points.push(p);
+      opt.onPoint?.(k, npt, p);
+    }
+
+    return { step, electrodes: els, points, field: field!, ms: Date.now() - t0 };
+  }
+
   private apply(n: RecipeNode, mat: Uint8Array, phi: Float32Array, conc: Float32Array[]): string {
     const s = this.sim;
     const lib = this.lib;
@@ -683,6 +821,14 @@ export class Executor {
         const grew = (r.x - r.x0).toFixed(2);
         const th = r.x0 > 0 ? `두께 +${grew} → ${r.x.toFixed(2)}` : `두께 ${r.x.toFixed(2)}`;
         return `${th} · 소비 ${r.c.toLocaleString()} · 성장 ${r.g.toLocaleString()}`;
+      }
+      case "electrode": {
+        // 구조를 하나도 안 바꾼다. 프레임은 앞 단계와 같고, 이 노드가 남기는
+        // 것은 "여기에 탐침이 있다"는 사실뿐이다 — 그걸 읽는 것은 측정이다.
+        const cells = electrodeCells(s, mat, this.maskFor(n), str("reach") as ElectrodeReach);
+        return cells.length
+          ? `${str("name")} · ${num("volts")}V · ${cells.length.toLocaleString()}칸`
+          : `${str("name")} · 마스크 아래에 닿을 것이 없습니다`;
       }
       case "silicide": {
         const rec = silicideOf(lib, str("recipe"));

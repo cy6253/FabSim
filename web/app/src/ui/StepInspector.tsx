@@ -182,6 +182,20 @@ export function StepInspector(p: {
             </label>
           );
         }
+        if (prm.kind === "text") {
+          return (
+            <label key={prm.key} className="field">
+              <span>{prm.label}</span>
+              <input
+                type="text"
+                value={String(v ?? "")}
+                maxLength={prm.maxLength ?? 64}
+                onChange={(e) => set(prm.key, e.target.value)}
+              />
+              {prm.help && <small>{prm.help}</small>}
+            </label>
+          );
+        }
         return (
           <label key={prm.key} className="field row">
             <input type="checkbox" checked={Boolean(v)} onChange={(e) => set(prm.key, e.target.checked)} />

@@ -316,7 +316,106 @@ function nmos(): Project {
   ], [gate, sd]);
 }
 
-/** ⑤ 표준 12연산 — 모든 노드를 한 번씩 지나는 회귀용 레시피. */
+/**
+ * ⑤ MOSFET 전류 — 같은 규칙으로 전류가 흐르는지 본다.
+ *
+ * NMOS 예제와 공정은 거의 같지만 둘이 다르다:
+ *
+ *  ① **p 바디를 실제로 주입한다.** NMOS 예제의 기판은 도핑이 0이라 접합이
+ *     없다 — 자기정렬을 가르치는 데는 상관없지만 전류에는 치명적이다. 접합이
+ *     없으면 공핍층이 없고, 공핍층이 없으면 소스와 드레인이 기판을 통해
+ *     그냥 이어진다. 게이트가 열고 닫을 것이 남지 않는다.
+ *  ② **전극 셋이 붙어 있다.** 실리사이드 위에 탐침을 내린다.
+ *
+ * 측정 탭에서 게이트를 0→3V로 훑으면 드레인 전류가 자릿수로 올라간다.
+ */
+function mosfetIV(): Project {
+  const s = scaleOf({ nx: 192, ny: 64, nz: 88 });
+  const gate = stripe("gate", "게이트", s.grid, 0.44, 0.56);
+  const sd = twoWindows("sd", "콘택 창", s.grid, 0.075, 0.11);
+  const srcPad = stripe("srcpad", "소스 탐침", s.grid, 0.13, 0.30);
+  const drnPad = stripe("drnpad", "드레인 탐침", s.grid, 0.70, 0.87);
+  return chain("MOSFET 전류 — 게이트가 채널을 연다", s.grid, [
+    { type: "substrate", params: { material: "Si", thickness: s.L(0.36) } },
+    {
+      type: "implant",
+      params: { species: "B", rp: s.L(0.12), drp: 8, dose: 0.3 },
+      note:
+        "p 바디. 이것이 이 레시피의 요점이다 — 도핑이 0인 기판에는 접합이 없고, " +
+        "접합이 없으면 공핍층도 없다. 게이트가 열고 닫을 것이 남지 않는다",
+    },
+    {
+      type: "anneal",
+      params: { temperature: 1100, seconds: 5400 },
+      note: "붕소를 깊고 고르게 편다. 바디는 **옅어야** 공핍층이 깊이 들어간다",
+    },
+    {
+      type: "oxidize",
+      params: { condition: "dry1000", seconds: s.ox("dry1000", s.L(0.037)) },
+      note:
+        "게이트 산화막. **얇을수록 문턱이 낮다** — 시간을 늘려 두껍게 만들면 " +
+        "측정 탭에서 같은 전압으로는 채널이 안 열리는 것이 보인다",
+    },
+    { type: "deposit", params: { material: "polySi", thickness: s.L(0.11), method: "LPCVD", coverage: 1 } },
+    { type: "prCoat", params: { thickness: s.L(0.097), planarization: 1 } },
+    { type: "expose", mask: "gate" },
+    { type: "develop", params: { tone: "negative" } },
+    {
+      type: "etch",
+      params: { etchant: "RIE_poly", seconds: s.etch("RIE_poly", s.L(0.19)), anisotropy: 0.95 },
+      note: "게이트 산화막에서 멈춘다",
+    },
+    { type: "strip" },
+    {
+      type: "implant",
+      params: { species: "As", rp: s.L(0.05), drp: 1.6, dose: 3 },
+      note:
+        "마스크가 없다 — **게이트 자신이 마스크다.** 이온은 얇은 게이트 산화막을 " +
+        "뚫고 소스·드레인에 박히고, 게이트 아래에는 못 간다. 덤으로 폴리 게이트가 " +
+        "n+가 되어 전극을 붙일 수 있게 된다",
+    },
+    { type: "anneal", params: { temperature: 950, seconds: 900 }, note: "비소는 거의 안 퍼진다" },
+    { type: "prCoat", params: { thickness: s.L(0.097), planarization: 1 } },
+    { type: "expose", mask: "sd" },
+    { type: "develop", params: { tone: "positive" } },
+    {
+      type: "etch",
+      params: { etchant: "BOE", seconds: s.etch("BOE", s.L(0.055)) },
+      note:
+        "콘택 창만 연다. **전면을 벗기면 안 된다** — 실리사이드가 웨이퍼를 통째로 " +
+        "덮어 소스와 드레인이 금속으로 단락된다. 소자가 아니라 저항 하나가 된다",
+    },
+    { type: "strip" },
+    { type: "deposit", params: { material: "Ti", thickness: s.L(0.055), method: "sputter", coverage: -1 } },
+    {
+      type: "silicide",
+      params: { recipe: "TiSi2", thickness: s.L(0.042) },
+      note: "실리콘이 드러난 곳 — 콘택 창 둘과 폴리 게이트 위 — 에만 생긴다",
+    },
+    {
+      type: "etch",
+      params: { etchant: "metal_strip", seconds: s.etch("metal_strip", s.L(0.09)) },
+      note: "미반응 티타늄을 벗긴다. 여기까지가 자기정렬 실리사이드 한 벌이다",
+    },
+    {
+      type: "electrode",
+      params: { name: "소스", volts: 0, reach: "metal" },
+      mask: "srcpad",
+      note: "탐침을 실리사이드에 내린다. 구조는 하나도 안 바뀐다 — 읽기만 한다",
+    },
+    { type: "electrode", params: { name: "드레인", volts: 1, reach: "metal" }, mask: "drnpad" },
+    {
+      type: "electrode",
+      params: { name: "게이트", volts: 0, reach: "metal" },
+      mask: "gate",
+      note:
+        "측정 탭에서 이 전극을 0 → 3V로 훑어 보세요. 드레인 전류가 자릿수로 " +
+        "올라갑니다 — 코어에는 MOSFET이라는 말이 한 번도 안 나옵니다",
+    },
+  ], [gate, sd, srcPad, drnPad]);
+}
+
+/** ⑥ 표준 12연산 — 모든 노드를 한 번씩 지나는 회귀용 레시피. */
 function allOps(): Project {
   const s = scaleOf({ nx: 176, ny: 80, nz: 80 });
   const m = stripe("win", "창", s.grid, 0.33, 0.63);
@@ -396,6 +495,12 @@ export const EXAMPLES: ExampleRecipe[] = [
       "웰 둘·게이트·콘택·배선 2층까지 93단계 — 무겁습니다(끝까지 약 1분, 메모리 600MB)",
     build: fromFile(cmosJson),
     heavy: true,
+  },
+  {
+    id: "mosfet_iv",
+    title: "MOSFET 전류",
+    summary: "전극을 놓고 게이트를 훑으면 채널이 열린다 — 측정 탭에서 I–V를 본다",
+    build: mosfetIV,
   },
   {
     id: "allops",

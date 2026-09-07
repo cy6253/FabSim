@@ -33,6 +33,7 @@ import { RecipeList } from "./RecipeList";
 import { StepInspector } from "./StepInspector";
 import { Details } from "./Details";
 import { Legend, StepBar } from "./Panels";
+import type { SweepSetting } from "./Measure";
 import { NumberEntry } from "./NumberEntry";
 import { exportSlicePNG, exportStepsCSV, exportViewPNG } from "./exports";
 import { MaskDesigner } from "./MaskDesigner";
@@ -72,6 +73,16 @@ export function App() {
     value: project, set: setProject, undo, redo, canUndo, canRedo, reset: resetProject,
   } = useUndoable<Project>(() => exampleById("trench"));
   const [doping, setDoping] = useState(false);
+  /**
+   * 단면을 전압으로 칠하는가.
+   *
+   * 프로젝트에 저장하지 않는다. 도핑과 달리 전압은 **파생 결과**라, 열자마자
+   * 켜져 있으면 아직 풀지 않은 답을 보여 주는 화면이 된다 — 색이 없는 회색
+   * 덩어리가 뜨고 왜 그런지 알 방법이 없다. 측정을 한 번 돌린 뒤에만 켜진다.
+   */
+  const [voltage, setVoltage] = useState(false);
+  /** 측정 탭의 스윕 설정. 프로젝트가 아니라 화면 상태다. */
+  const [sweep, setSweep] = useState<SweepSetting>({ sweepId: "", from: 0, to: 3, points: 7 });
   const [showVoids, setShowVoids] = useState(true);
   const [showDiff, setShowDiff] = useState(false);
   const [hidden, setHidden] = useState<Set<number>>(new Set());
@@ -124,10 +135,11 @@ export function App() {
       mode,
       hidden: [...hidden].sort((a, b) => a - b),
       doping,
+      voltage,
       showVoids,
       showDiff,
     }),
-    [cut, cutAxis, smooth, mode, hidden, doping, showVoids, showDiff],
+    [cut, cutAxis, smooth, mode, hidden, doping, voltage, showVoids, showDiff],
   );
 
   const sim = useSimulation(project, viewOpts);
@@ -190,6 +202,17 @@ export function App() {
     }),
     [sim.step, cutAxis, cut, cutDim, smooth, mode, doping, hidden, lib],
   );
+
+  /*
+   * 측정 결과가 사라지면 전압 보기도 같이 꺼진다.
+   *
+   * 결과는 단계와 레시피에 묶여 있어 편집하면 버려진다. 토글만 켜진 채로
+   * 남으면 도구줄에서 사라진 토글이 화면 설정에는 살아 있는 상태가 된다 —
+   * 다음 측정을 마치는 순간 사용자가 켠 적 없는 색으로 튄다.
+   */
+  useEffect(() => {
+    if (!sim.measurement) setVoltage(false);
+  }, [sim.measurement]);
 
   /** 프로젝트가 담고 있는 시점을 화면에 편다. 예제·파일·되살리기가 같이 쓴다. */
   const applyView = useCallback((p: Project) => {
@@ -522,6 +545,11 @@ export function App() {
             <Legend
               lib={lib}
               doping={doping}
+              voltage={
+                voltage && sim.measurement
+                  ? { lo: sim.measurement.vLo, hi: sim.measurement.vHi }
+                  : undefined
+              }
               present={present}
               hidden={hidden}
               voidCount={voidCount}
@@ -540,9 +568,26 @@ export function App() {
               보이드
             </label>
             <label className="toggle" title="재질 대신 도펀트 농도를 색으로 — 이온마다 제 색이 있고, 접합면에서 회색을 지난다">
-              <input type="checkbox" checked={doping} onChange={(e) => setDoping(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={doping}
+                onChange={(e) => { setDoping(e.target.checked); if (e.target.checked) setVoltage(false); }}
+              />
               도핑
             </label>
+            {sim.measurement && (
+              <label
+                className="toggle"
+                title="방금 푼 전위를 색으로 — 낮은 쪽 파랑, 높은 쪽 붉은색. 공핍된 곳은 어둡다"
+              >
+                <input
+                  type="checkbox"
+                  checked={voltage}
+                  onChange={(e) => { setVoltage(e.target.checked); if (e.target.checked) setDoping(false); }}
+                />
+                전압
+              </label>
+            )}
             <label className="toggle" title="이번 단계가 더한 곳(초록)과 없앤 곳(자홍)">
               <input type="checkbox" checked={showDiff} onChange={(e) => setShowDiff(e.target.checked)} />
               변경분
@@ -689,6 +734,14 @@ export function App() {
               donors={donors}
               acceptors={acceptors}
               nmPerVoxel={nmPerVoxel}
+              electrodes={sim.view.electrodes}
+              measurement={sim.measurement}
+              measuring={sim.measuring}
+              sweep={sweep}
+              setSweep={setSweep}
+              onMeasure={sim.runMeasure}
+              voltage={voltage}
+              onVoltage={(on) => { setVoltage(on); if (on) setDoping(false); }}
             />
           )}
         </section>

@@ -9,7 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { createSim, at, type Sim } from "../grid";
-import { solveCurrent, terminalCurrent, DEFAULT_KNOBS, type Electrode } from "../ops/current";
+import { solveCurrent, terminalCurrent, electrodeCells, DEFAULT_KNOBS, type Electrode } from "../ops/current";
 
 const MAT = (s: Sim, id: string) => s.lib.mat.index[id];
 
@@ -99,6 +99,58 @@ describe("전류 — 하나의 규칙에서 세 소자가 나온다", () => {
     expect(f1).toBeLessThan(f2);
     // 그리고 역방향을 크게 이긴다 — 이것이 정류다
     expect(Math.abs(f2 / r2)).toBeGreaterThan(100);
+  });
+
+  it("y로 균일하면 한 장만 풀어도 같은 답이다", () => {
+    // 줄이기는 근사가 아니다 — y 경계가 무흐름이라 ∂V/∂y = 0이 정확히 성립한다.
+    // 그래서 두 길의 답이 자릿수가 아니라 소수점까지 같아야 한다.
+    const s = createSim(20, 5, 10);
+    const mat = new Uint8Array(s.N);
+    const conc = fields(s);
+    const nd = DONOR(s), na = ACCEPTOR(s);
+    box(s, mat, 0, 10, 0, 5, 2, 8, MAT(s, "Si"), { field: conc[na], value: 1.0 });
+    box(s, mat, 10, 20, 0, 5, 2, 8, MAT(s, "Si"), { field: conc[nd], value: 1.0 });
+    box(s, mat, 0, 3, 0, 5, 2, 8, MAT(s, "W"));
+    box(s, mat, 17, 20, 0, 5, 2, 8, MAT(s, "W"));
+    const a = cellsOf(s, 0, 3, 0, 5, 2, 8);
+    const b = cellsOf(s, 17, 20, 0, 5, 2, 8);
+    const el: Electrode[] = [{ cells: a, volts: 1.2 }, { cells: b, volts: 0 }];
+    const o = { iters: 10, sweeps: 200 };
+
+    const slab = solveCurrent(s, mat, conc, el, DEFAULT_KNOBS, o);
+    const full = solveCurrent(s, mat, conc, el, DEFAULT_KNOBS, { ...o, noSlab: true });
+    expect(slab.slab).toBe(true);
+    expect(full.slab).toBeUndefined();
+    const iSlab = terminalCurrent(s, slab, a);
+    const iFull = terminalCurrent(s, full, a);
+    expect(iSlab / iFull).toBeCloseTo(1, 3);
+    // 전위도 칸마다 같아야 한다 — 전류만 맞고 그림이 다르면 색칠이 거짓말을 한다.
+    let worst = 0;
+    for (let i = 0; i < s.N; i++) worst = Math.max(worst, Math.abs(slab.V[i] - full.V[i]));
+    expect(worst).toBeLessThan(2e-3);
+  });
+
+  it("전극: 마스크가 덮은 컬럼에서 탐침이 닿는 곳", () => {
+    const s = createSim(8, 4, 10);
+    const mat = new Uint8Array(s.N);
+    box(s, mat, 0, 8, 0, 4, 2, 6, MAT(s, "Si"));
+    box(s, mat, 2, 5, 0, 4, 6, 9, MAT(s, "W"));   // 금속 패드 3칸
+    const mask = new Uint8Array(s.NX * s.NY);
+    for (let y = 0; y < 4; y++) for (let x = 2; x < 5; x++) mask[x + s.NX * y] = 1;
+
+    // metal: 패드 전체 (3칸 × 3열 × 4행)
+    expect(electrodeCells(s, mat, mask, "metal").length).toBe(3 * 3 * 4);
+    // surface: 컬럼마다 꼭대기 한 칸
+    expect(electrodeCells(s, mat, mask, "surface").length).toBe(3 * 4);
+    // bottom: 컬럼마다 바닥 한 칸 — 그리고 그것은 실리콘이다
+    const bot = electrodeCells(s, mat, mask, "bottom");
+    expect(bot.length).toBe(3 * 4);
+    for (let t = 0; t < bot.length; t++) expect(mat[bot[t]]).toBe(MAT(s, "Si"));
+
+    // 금속이 없는 곳에 대면 그 한 칸이 전부다 — 실리콘 속으로 파고들지 않는다
+    const bare = new Uint8Array(s.NX * s.NY);
+    for (let y = 0; y < 4; y++) bare[0 + s.NX * y] = 1;
+    expect(electrodeCells(s, mat, bare, "metal").length).toBe(4);
   });
 
   it("MOSFET: 게이트가 채널을 연다 — 코어에는 소자 이름이 없다", () => {

@@ -104,6 +104,13 @@ function checkNode(raw: unknown, i: number): RecipeNode {
       bad(`노드 '${n.id}'의 ${p.label}이 문자열이 아닙니다: ${String(v)}`);
     if (p.kind === "boolean" && typeof v !== "boolean")
       bad(`노드 '${n.id}'의 ${p.label}이 참/거짓이 아닙니다: ${String(v)}`);
+    if (p.kind === "text") {
+      if (typeof v !== "string")
+        bad(`노드 '${n.id}'의 ${p.label}이 문자열이 아닙니다: ${String(v)}`);
+      // 남이 준 파일이 여기로 들어온다. 길이를 안 막으면 이름 하나가 화면을 다 먹는다.
+      if ((v as string).length > (p.maxLength ?? 64))
+        params[p.key] = (v as string).slice(0, p.maxLength ?? 64);
+    }
   }
   return {
     id: n.id,
