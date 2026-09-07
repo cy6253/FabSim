@@ -11,7 +11,7 @@ Vite + React 18 + TypeScript + Three.js로 존재하고, 테스트 218건 / 107.
 
 - [FabSim3D 목표](fabsim3d-goal.md) — 교육용 공정 시뮬레이터 샌드박스, TCAD 아님. 물리 PDE 추천은 이미 철회됨
 - [스택 확정](fabsim3d-stack.md) — TypeScript + Three.js 브라우저 실행. **현재 PC에는 Node가 있다** (M1·M2 시절 제약 해제)
-- [전류 시뮬레이션 설계](fabsim3d-current.md) — 저항 네트워크. **`feature/current` 브랜치에서 작업 중**, 구현 전
+- [전류 시뮬레이션 설계](fabsim3d-current.md) — 비선형 σ 반복으로 정류·채널까지. 소자를 인식하지 않는 국소 규칙. **`feature/current` 브랜치**, 구현 전
 - [작업 방식](fabsim3d-working-mode.md) — 사용자는 가이드, 구현은 전부 Claude. 한 번에 한 주제씩
 - [질문은 간략히](fabsim3d-ask-briefly.md) — 선택지와 추천만. 긴 배경 설명 금지
 - [설계 우선](fabsim3d-design-first.md) — 구현 서두르지 말 것. 주장은 스크립트/벤치마크로 검증
