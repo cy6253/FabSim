@@ -77,6 +77,15 @@ export interface NodeSpec {
   wantsMask?: boolean;
   /** 상태를 바꾸지 않는 자산 노드인가 (마스크). */
   asset?: boolean;
+  /**
+   * 공정 순서에는 들어가지만 구조를 **바꾸지 않는** 노드인가 (전극).
+   *
+   * `asset`과 다르다. 마스크는 체인 밖에 서서 옆으로 물리지만, 전극은 체인
+   * 안에 한 단계로 들어가 있으면서 재질을 하나도 안 건드린다. 진단이 이걸
+   * 모르면 "아무 것도 바꾸지 않았습니다"를 전극마다 하나씩 띄운다 — 실제로
+   * MOSFET 예제에서 경고 4건 중 3건이 그 가짜였다.
+   */
+  readOnly?: boolean;
   params: ParamSpec[];
   teaches?: string;
 }
@@ -294,6 +303,7 @@ export const NODE_SPECS: NodeSpec[] = [
     label: "전극",
     category: "측정",
     wantsMask: true,
+    readOnly: true,
     params: [
       {
         kind: "text", key: "name", label: "이름", default: "전극", maxLength: 24,

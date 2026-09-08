@@ -10,7 +10,9 @@
 import { describe, it, expect } from "vitest";
 import { Executor } from "../runner/executor";
 import { exampleById } from "../project/examples";
-import { defaultLeaf } from "../project/graph";
+import { chainTo, defaultLeaf, indexGraph } from "../project/graph";
+import { NODE_SPEC_BY_TYPE } from "../project/nodes";
+import { analyze } from "../education/diagnostics";
 
 /** 예제 하나를 끝까지 돌리고 마지막 단계에서 측정한다. */
 function openExample(id: string) {
@@ -66,6 +68,28 @@ describe("측정 — 레시피에서 전극까지", () => {
     const leaf2 = defaultLeaf(cut) ?? leaf;
     const upTo = ex.run(leaf2).length - 1;
     expect(() => ex.measure({ leaf: leaf2, upTo })).toThrow(/전극이 1개/);
+  }, 240000);
+
+  it("전극이 가짜 진단을 만들지 않는다", () => {
+    /*
+     * 전극은 구조를 안 바꾸는 것이 **정상**이다. 그런데 진단에는 "아무 것도
+     * 바꾸지 않았습니다" 규칙이 있어서, 그걸 모르면 전극마다 경고가 하나씩
+     * 붙는다. 실제로 MOSFET 예제에서 경고 4건 중 3건이 그 가짜였고, 진짜
+     * 하나(스텝 커버리지)가 그 속에 묻혔다.
+     */
+    const { p, ex, leaf } = openExample("mosfet_iv");
+    const frames = ex.run(leaf);
+    const chain = chainTo(p, leaf, indexGraph(p)).filter(
+      (n) => !NODE_SPEC_BY_TYPE[n.type]?.asset,
+    );
+    const diags = analyze(frames, chain, ex.library);
+
+    const electrodeSteps = new Set(
+      chain.map((n, i) => (n.type === "electrode" ? i : -1)).filter((i) => i >= 0),
+    );
+    expect(electrodeSteps.size).toBe(3);
+    const noop = diags.filter((d) => d.kind === "no-op");
+    expect(noop.map((d) => d.step).filter((s) => electrodeSteps.has(s))).toEqual([]);
   }, 240000);
 
   it("전극 노드는 구조를 바꾸지 않는다", () => {

@@ -13,6 +13,7 @@
  */
 import type { Library } from "../library";
 import type { RecipeNode } from "../project/types";
+import { NODE_SPEC_BY_TYPE } from "../project/nodes";
 import type { Frame } from "../runner/executor";
 
 export type Severity = "info" | "warn" | "error";
@@ -58,7 +59,9 @@ export function analyze(
 
     /* ---------------------------------------------------- 아무 일도 안 한 단계 */
     const touched = f.changed.added + f.changed.removed + f.changed.mutated;
-    if (touched === 0 && !f.concChanged) {
+    // 구조를 안 바꾸는 것이 정상인 노드(전극)는 빼고 본다. 안 빼면 전극을
+    // 놓을 때마다 가짜 경고가 하나씩 붙어, 진짜 경고가 그 속에 묻힌다.
+    if (touched === 0 && !f.concChanged && !NODE_SPEC_BY_TYPE[node.type]?.readOnly) {
       push({
         kind: "no-op",
         severity: "warn",
