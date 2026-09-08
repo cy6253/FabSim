@@ -1,0 +1,30 @@
+/**
+ * Cloudflare 배포 설정.
+ *
+ * 저장소를 비공개로 돌리면서 GitHub Pages를 놓았다 — 무료 계정은 비공개
+ * 저장소의 Pages를 못 쓴다. 대신 Cloudflare가 저장소를 직접 물고 빌드해서
+ * 서비스한다. 사이트 자체는 예전처럼 누구나 열 수 있다.
+ *
+ * `main`이 없다. 서버에서 도는 코드가 한 줄도 없다는 뜻이고, 그게 이 앱의
+ * 설계 그대로다 — 시뮬레이션은 전부 브라우저에서 돈다(fabsim3d-stack).
+ * Worker는 dist를 내려 주기만 한다.
+ *
+ * Cloudflare 대시보드에서 같이 잡아야 하는 것:
+ *   Root directory   web/app     ← 이 앱은 저장소 뿌리가 아니다
+ *   Build command    npm run build
+ *   Deploy command   npx wrangler deploy
+ */
+{
+  "name": "fabsim",
+  "compatibility_date": "2026-09-08",
+  "assets": {
+    "directory": "./dist",
+    /*
+     * 없는 주소로 들어오면 index.html을 준다.
+     *
+     * 이 앱에 클라이언트 라우팅은 없지만, 예전 Pages 주소로 저장해 둔 링크가
+     * 하위 경로를 달고 들어올 수 있다. 그때 404 대신 앱이 뜨는 편이 낫다.
+     */
+    "not_found_handling": "single-page-application"
+  }
+}
