@@ -280,7 +280,9 @@ async function measure(req: MeasureRequest, token: number, v: ViewOptions) {
       step: r.step,
       electrodes: r.electrodes.map((e) => ({
         nodeId: e.nodeId, name: e.name, volts: e.volts, cells: e.cells.length,
+        live: r.live[e.nodeId] ?? 0,
       })),
+      overlap: r.overlap,
       points: r.points,
       sweepId: req.sweepId,
       vLo: lo,

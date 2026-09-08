@@ -17,7 +17,7 @@
  */
 import type { Project } from "../core/project/types";
 import type { Diagnostic } from "../core/education/diagnostics";
-import type { MeasurePoint, MeasureRequest } from "../core/runner/executor";
+import type { ElectrodeOverlap, MeasurePoint, MeasureRequest } from "../core/runner/executor";
 
 export interface StepMeta {
   nodeId: string;
@@ -155,8 +155,17 @@ export type FromWorker =
       type: "measureData";
       token: number;
       step: number;
-      /** 칸 수까지 같이 준다 — 0이면 마스크 아래에 닿을 것이 없었다는 뜻이다. */
-      electrodes: { nodeId: string; name: string; volts: number; cells: number }[];
+      /**
+       * 칸 수와 **실제로 통하는** 칸 수.
+       *
+       * 둘이 다를 수 있다. 탐침은 마스크가 덮은 컬럼의 맨 위 고체를 집는데
+       * 그게 산화막이면 칸은 잡히되 전류는 못 지나간다 — `cells`는 크고
+       * `live`는 0이다. 그 둘을 구별해야 화면이 "안 흐른다"와 "안 닿았다"를
+       * 다르게 말할 수 있다.
+       */
+      electrodes: { nodeId: string; name: string; volts: number; cells: number; live: number }[];
+      /** 전극끼리 칸을 나눠 가진 쌍. 비어 있어야 정상이다. */
+      overlap: ElectrodeOverlap[];
       points: MeasurePoint[];
       /** 스윕한 전극. 없으면 한 점만 푼 것이다. */
       sweepId?: string;

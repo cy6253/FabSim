@@ -594,3 +594,17 @@ button.danger { background: #3a1f26; border-color: #5b2b35; color: #ffb3ba; padd
 .legend .chip.swatch { padding: 2px 3px; }
 .legend .chip.swatch i { width: 18px; height: 12px; border-radius: 2px; }
 .legend .chip.dim { color: var(--dim); }
+
+/*
+ * 측정이 "이 숫자를 믿지 마세요"라고 말하는 자리.
+ *
+ * .caveat(정성적 근사라는 붙박이 단서)와 색을 달리한다. 저쪽은 늘 있는 말이고
+ * 이쪽은 **이번 측정에만** 해당하는 경고다. 둘이 같은 색이면 늘 있는 말로 읽혀
+ * 지나친다.
+ */
+.measure .alarm {
+  margin: 10px 0 0; padding: 8px 10px;
+  border: 1px solid #7a3b3b; border-left: 3px solid #d2564a;
+  border-radius: 3px; background: #2a1a1a; line-height: 1.6;
+}
+.measure .alarm b { color: #ffb3ba; }

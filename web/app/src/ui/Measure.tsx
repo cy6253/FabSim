@@ -38,8 +38,17 @@ export function Measure(p: {
   paint: PaintMode;
   onPaint: (m: PaintMode) => void;
 }) {
-  const els = p.electrodes;
   const m = p.measurement;
+  /*
+   * 목록은 두 곳에서 온다. 단계 자료(`p.electrodes`)는 측정 **전에도** 있어서
+   * 무엇을 훑을지 고를 수 있게 해 주지만, "실제로 통하는 칸"은 σ가 풀려야
+   * 나오므로 측정 결과에만 있다. 둘을 합쳐 한 줄로 만든다 — 측정 전에는
+   * live가 undefined이고, 그때는 칸 수만 보여 준다.
+   */
+  const els = p.electrodes.map((e) => ({
+    ...e,
+    live: m?.electrodes.find((x) => x.nodeId === e.nodeId)?.live,
+  }));
   const swept = m?.sweepId ? m.points : [];
 
   /**
@@ -91,15 +100,15 @@ export function Measure(p: {
             const last = m?.points[m.points.length - 1];
             const cur = last?.currents[e.nodeId];
             return (
-              <tr key={e.nodeId} className={e.cells === 0 ? "dim" : undefined}>
+              <tr key={e.nodeId} className={dead(e) ? "dim" : undefined}>
                 <td>{e.name}</td>
                 <td className="num">
                   {m?.sweepId === e.nodeId && last && Number.isFinite(last.volts)
                     ? `${last.volts.toFixed(2)} V`
                     : `${e.volts} V`}
                 </td>
-                <td className="num dim">
-                  {e.cells === 0 ? "닿는 곳 없음" : `${e.cells.toLocaleString()}칸`}
+                <td className="num dim" title={reachNote(e)}>
+                  {reachLabel(e)}
                 </td>
                 <td className="num">{fmtI(cur)}</td>
               </tr>
@@ -194,11 +203,45 @@ export function Measure(p: {
         />
       )}
 
+      {m && m.overlap.length > 0 && (
+        <p className="alarm">
+          <b>단락입니다.</b>{" "}
+          {m.overlap
+            .map((o) => {
+              const a = els.find((e) => e.nodeId === o.a)?.name ?? o.a;
+              const b = els.find((e) => e.nodeId === o.b)?.name ?? o.b;
+              return `${a}·${b}가 같은 칸 ${o.cells.toLocaleString()}개를 나눠 가집니다`;
+            })
+            .join(" · ")}
+          . 두 탐침이 한 덩어리에 놓이면 같은 전위에 묶여 전압을 걸 수 없습니다 —
+          아래 숫자에는 뜻이 없습니다. 탐침을 떨어진 곳으로 옮기거나, 잇는 부분을
+          끊는 단계를 넣으세요.
+        </p>
+      )}
+
+      {m && els.some(dead) && (
+        <p className="alarm">
+          <b>{els.filter(dead).map((e) => e.name).join("·")}</b>{" "}
+          {els.filter(dead).length > 1 ? "가" : "이"} 전류가 지나갈 수 없는 곳에
+          놓였습니다. 마스크 아래가 비었거나 절연체입니다 — 콘택을 여는 단계가
+          필요합니다.
+        </p>
+      )}
+
       {m && (
         <p className="voidline">
           {m.ms >= 1000 ? `${(m.ms / 1000).toFixed(1)}초` : `${m.ms}ms`} · 공핍 반폭{" "}
           {m.depletionW.toFixed(1)}복셀
           {!m.converged && " · 일부 점이 끝까지 수렴하지 않았습니다 — 누설이 실제보다 크게 나옵니다"}
+        </p>
+      )}
+
+      {m && worstImbalance(m.points) > 0.05 && (
+        <p className="alarm">
+          <b>들어간 만큼 나오지 않았습니다 ({(worstImbalance(m.points) * 100).toFixed(0)}%).</b>{" "}
+          단자 전류의 합은 0이어야 합니다. 그만큼이 어디에도 도착하지 않았다는 뜻이고,
+          물리가 아니라 덜 수렴한 잔차입니다 — 이 측정의 숫자는 자릿수까지만
+          믿으세요. 전극을 더 넓게 잡거나 구조를 단순하게 하면 줄어듭니다.
         </p>
       )}
 
@@ -209,6 +252,41 @@ export function Measure(p: {
       </p>
     </div>
   );
+}
+
+type El = { cells: number; live?: number };
+
+/** 스윕 전체에서 가장 나쁜 불균형. 한 점만 나빠도 그 곡선은 못 믿는다. */
+function worstImbalance(points: MeasurePoint[]): number {
+  let w = 0;
+  for (const p of points) if (p.imbalance > w) w = p.imbalance;
+  return w;
+}
+
+/** 전류가 지나갈 수 있는 칸이 하나도 없는가. */
+const dead = (e: El) => e.live === 0;
+
+/**
+ * 칸 수를 말로.
+ *
+ * "0칸"과 "잡히긴 했는데 안 통함"을 갈라야 한다. 탐침은 마스크가 덮은 컬럼의
+ * 맨 위 고체를 집으므로, 그 자리가 산화막이면 칸은 잡히되 전류는 못 지나간다.
+ * 그때 화면이 그냥 0을 보여 주면 "안 흐른다"와 "안 닿았다"가 구별되지 않는다.
+ */
+function reachLabel(e: El): string {
+  if (e.cells === 0) return "닿는 곳 없음";
+  if (e.live === undefined) return `${e.cells.toLocaleString()}칸`;
+  if (e.live === 0) return "안 통하는 데 닿음";
+  if (e.live < e.cells) return `${e.live.toLocaleString()}칸 통함`;
+  return `${e.cells.toLocaleString()}칸`;
+}
+function reachNote(e: El): string {
+  if (e.cells === 0) return "마스크 아래가 비어 있습니다";
+  if (e.live === undefined) return "탐침이 잡은 칸 수입니다. 그중 몇 칸이 실제로 통하는지는 재 봐야 압니다";
+  if (e.live === 0)
+    return "탐침이 절연체에 놓였습니다 (산화막 등). 전류가 지나갈 수 없으니 0이 나옵니다 — 흐르지 않는 것이 아니라 닿지 않은 것입니다";
+  if (e.live < e.cells) return `${e.cells.toLocaleString()}칸 중 ${e.live.toLocaleString()}칸만 통합니다`;
+  return "";
 }
 
 /** 임의 단위 전류. 자릿수가 널뛰므로 지수로 적는다. */

@@ -18,7 +18,7 @@ import { NODE_SPEC_BY_TYPE } from "../core/project/nodes";
 import { sortDiagnostics } from "../core/education/diagnostics";
 import type { FromWorker, StepMeta, ToWorker, ViewOptions } from "../worker/protocol";
 import type { Diagnostic } from "../core/education/diagnostics";
-import type { MeasurePoint, MeasureRequest } from "../core/runner/executor";
+import type { ElectrodeOverlap, MeasurePoint, MeasureRequest } from "../core/runner/executor";
 
 export interface ViewData {
   step: number;
@@ -67,7 +67,9 @@ export interface MeshData {
  */
 export interface Measurement {
   step: number;
-  electrodes: { nodeId: string; name: string; volts: number; cells: number }[];
+  electrodes: { nodeId: string; name: string; volts: number; cells: number; live: number }[];
+  /** 전극끼리 칸을 나눠 가진 쌍. 있으면 그 측정은 못 믿는다. */
+  overlap: ElectrodeOverlap[];
   points: MeasurePoint[];
   sweepId?: string;
   vLo: number;
@@ -204,6 +206,7 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
           setMeasuring(null);
           setMeasurement({
             step: m.step, electrodes: m.electrodes, points: m.points, sweepId: m.sweepId,
+            overlap: m.overlap,
             vLo: m.vLo, vHi: m.vHi, depletionW: m.depletionW, jPeak: m.jPeak,
             converged: m.converged, ms: m.ms,
           });

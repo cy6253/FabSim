@@ -191,8 +191,16 @@ describe("edge", () => {
       { type: "electrode", params: { name: "위", volts: 1, reach: "metal" }, mask: "all" },
       { type: "electrode", params: { name: "아래", volts: 0, reach: "bottom" }, mask: "all" },
     ], [all]);
-    const r1 = run("산화막 위에 탐침", onOxide);
-    if (r1) {
+    const r1 = run("산화막 위에 탐침", onOxide)!;
+    {
+      // 탐침이 산화막에 놓였다. 칸은 잡히지만 통하는 칸은 하나도 없어야 하고,
+      // 화면은 그 둘을 다르게 말해야 한다 — "안 흐른다"와 "안 닿았다"는 다르다.
+      const mr = r1.ex.measure({ leaf: r1.leaf, upTo: r1.frames.length - 1 });
+      const top = mr.electrodes.find((e) => e.name === "위")!;
+      expect(top.cells.length).toBeGreaterThan(0);
+      expect(mr.live[top.nodeId]).toBe(0);
+    }
+    if (true) {
       const els = r1.ex.electrodesAt(r1.leaf, r1.frames.length - 1, r1.ex.materialOf(r1.frames[r1.frames.length - 1]));
       console.log(`      전극: ` + els.map((e) => `${e.name}=${e.cells.length}칸`).join(" "));
       try {
@@ -208,7 +216,13 @@ describe("edge", () => {
       { type: "electrode", params: { name: "A", volts: 0, reach: "metal" }, mask: "half" },
       { type: "electrode", params: { name: "B", volts: 1, reach: "metal" }, mask: "all" },
     ], [all, halfM]);
-    const r2 = run("한 금속에 탐침 둘 (단락)", shorted);
+    const r2 = run("한 금속에 탐침 둘 (단락)", shorted)!;
+    {
+      // 한 덩어리에 탐침 둘 — 실행기가 겹침을 짚어야 한다.
+      const mr = r2.ex.measure({ leaf: r2.leaf, upTo: r2.frames.length - 1 });
+      expect(mr.overlap.length).toBe(1);
+      expect(mr.overlap[0].cells).toBeGreaterThan(0);
+    }
     if (r2) {
       const upTo = r2.frames.length - 1;
       const els = r2.ex.electrodesAt(r2.leaf, upTo, r2.ex.materialOf(r2.frames[upTo]));
@@ -229,7 +243,12 @@ describe("edge", () => {
       { type: "electrode", params: { name: "전면", volts: 1, reach: "surface" }, mask: "all" },
       { type: "electrode", params: { name: "바닥", volts: 0.5, reach: "bottom" }, mask: "half" },
     ], [all, halfM]);
-    const r3 = run("전극 셋", three);
+    const r3 = run("전극 셋", three)!;
+    {
+      // 참값이 0인 배치에서 잔차가 얼마나 큰지 — 화면이 이 값을 보고 경고한다.
+      const mr = r3.ex.measure({ leaf: r3.leaf, upTo: r3.frames.length - 1 });
+      expect(mr.points[0].imbalance).toBeGreaterThan(0.05);
+    }
     if (r3) {
       const upTo = r3.frames.length - 1;
       const mr = r3.ex.measure({ leaf: r3.leaf, upTo });

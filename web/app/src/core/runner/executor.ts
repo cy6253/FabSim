@@ -124,7 +124,26 @@ export interface MeasurePoint {
   /** 전극 노드 id → 그 전극에서 빠져나가는 전류. */
   currents: Record<string, number>;
   converged: boolean;
+  /**
+   * 단자 전류의 합이 0에서 얼마나 먼가 — 가장 큰 단자 전류에 대한 비.
+   *
+   * 흘러 들어간 만큼 나와야 한다(키르히호프). 0이 아니면 그만큼이 어디에도
+   * 도착하지 않은 것이고, 그건 물리가 아니라 **덜 수렴한 잔차**다. 실측으로
+   * MOSFET 예제는 0.3%인데 MOS 커패시터(참값이 정확히 0인 구조)에서는 100%가
+   * 나왔다 — 즉 이 값이 크면 그 측정은 통째로 못 믿는다.
+   *
+   * 푸는 데 든 것에 비하면 재는 값은 공짜다. 화면이 이걸 보고 사용자에게
+   * "믿지 마세요"라고 말할 수 있어야 한다.
+   */
+  imbalance: number;
   ms: number;
+}
+
+/** 전극 둘이 같은 칸을 나눠 가진 것. 그런 배치는 잴 수 없다. */
+export interface ElectrodeOverlap {
+  a: string;
+  b: string;
+  cells: number;
 }
 
 export interface MeasureRequest {
@@ -157,6 +176,16 @@ export interface MeasureResult {
    */
   J: Float32Array;
   jPeak: number;
+  /**
+   * 전극별로 **실제로 통하는** 칸 수 (σ > 0).
+   *
+   * `cells.length`와 다르다. 탐침은 마스크가 덮은 컬럼의 맨 위 고체를 집는데,
+   * 그게 산화막일 수도 있다. 그러면 칸은 잡히지만 전류는 지나갈 수 없다 —
+   * 화면에서는 "안 흐른다"와 "안 닿았다"가 구별되지 않는 채로 0이 뜬다.
+   */
+  live: Record<string, number>;
+  /** 전극끼리 칸을 나눠 가진 쌍. 비어 있어야 정상이다. */
+  overlap: ElectrodeOverlap[];
   ms: number;
 }
 
@@ -693,6 +722,30 @@ export class Executor {
         `전극이 ${els.length}개입니다. 전류가 흐르려면 최소 둘이 필요합니다 — 레시피에 전극 노드를 더하세요`,
       );
 
+    /*
+     * 전극끼리 칸이 겹치는지 먼저 본다.
+     *
+     * 겹치면 솔버가 나중 전극의 전압으로 앞의 것을 덮어써, 두 단자가 같은
+     * 전위에 묶인다. 실측으로 한 금속 덩어리에 탐침 둘을 놓았더니 두 전류가
+     * 크기도 **부호도** 같게 나왔다 — 단자 전류는 부호가 반대여야 하므로
+     * 그 자체로 말이 안 되는 값이다. 푸는 것을 막지는 않는다(구조를 고치는
+     * 중일 수 있다). 대신 결과에 실어 화면이 짚게 한다.
+     */
+    const owner = new Map<number, string>();
+    const pairs = new Map<string, ElectrodeOverlap>();
+    for (const e of els)
+      for (let t = 0; t < e.cells.length; t++) {
+        const c = e.cells[t];
+        const prev = owner.get(c);
+        if (prev === undefined) { owner.set(c, e.nodeId); continue; }
+        if (prev === e.nodeId) continue;
+        const key = prev < e.nodeId ? `${prev}|${e.nodeId}` : `${e.nodeId}|${prev}`;
+        const hit = pairs.get(key);
+        if (hit) hit.cells++;
+        else pairs.set(key, { a: prev, b: e.nodeId, cells: 1 });
+      }
+    const overlap = [...pairs.values()];
+
     const npt = Math.max(1, Math.min(41, req.points ?? 1));
     const sweeping = req.sweepId !== undefined && npt > 1;
     const from = req.from ?? 0;
@@ -720,10 +773,17 @@ export class Executor {
       const currents: Record<string, number> = {};
       for (let q = 0; q < els.length; q++)
         currents[els[q].nodeId] = els[q].cells.length ? terminalCurrent(this.sim, r, els[q].cells) : 0;
+      let sum = 0, big = 0;
+      for (const q of els) {
+        const c = currents[q.nodeId];
+        sum += c;
+        if (Math.abs(c) > big) big = Math.abs(c);
+      }
       const p: MeasurePoint = {
         volts: sweeping ? v : NaN,
         currents,
         converged: r.converged,
+        imbalance: big > 0 ? Math.abs(sum) / big : 0,
         ms: Date.now() - pt0,
       };
       points.push(p);
@@ -733,7 +793,20 @@ export class Executor {
     const J = currentDensity(this.sim, field!);
     let jPeak = 0;
     for (let i = 0; i < J.length; i++) if (J[i] > jPeak) jPeak = J[i];
-    return { step, electrodes: els, points, field: field!, J, jPeak, ms: Date.now() - t0 };
+
+    // 실제로 통하는 칸을 센다. 마지막으로 푼 σ가 기준이다 — 반전층까지 든
+    // 값이라 "게이트를 켜야 통하는 칸"도 제대로 세어진다.
+    const live: Record<string, number> = {};
+    for (const e of els) {
+      let n = 0;
+      for (let t = 0; t < e.cells.length; t++) if (field!.sigma[e.cells[t]] > 0) n++;
+      live[e.nodeId] = n;
+    }
+
+    return {
+      step, electrodes: els, points, field: field!, J, jPeak, live, overlap,
+      ms: Date.now() - t0,
+    };
   }
 
   private apply(n: RecipeNode, mat: Uint8Array, phi: Float32Array, conc: Float32Array[]): string {
