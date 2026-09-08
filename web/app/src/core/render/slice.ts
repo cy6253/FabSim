@@ -167,6 +167,51 @@ export function voltageTint(f: VoltageField, i: number): [number, number, number
   return c;
 }
 
+/* ------------------------------------------------------------- 전류 보기 */
+
+/** 전류 보기가 필요로 하는 것. |J|와, 눈금을 정할 최대값. */
+export interface CurrentField {
+  /** 각 칸의 전류밀도 크기. */
+  J: Float32Array;
+  /** 격자 전체의 최대 |J|. 로그 눈금의 기준이다. */
+  peak: number;
+}
+
+/**
+ * 전류가 흐르는 곳은 밝고 안 흐르는 곳은 어둡다. **로그 눈금**이다.
+ *
+ * 선형으로 칠하면 아무것도 안 보인다 — 금속 배선과 채널이 자릿수로 차이 나서
+ * 채널이 통째로 검게 눌린다. 이 모델이 옳게 보여 주는 것도 값이 아니라
+ * 자릿수이므로(정성적 근사), 눈금도 자릿수로 잡는 편이 정직하다.
+ *
+ * 색은 도핑(파랑↔붉은색)이나 전위(파랑–회색–붉은색)와 겹치지 않게 **달아오르는**
+ * 쪽으로 잡았다 — 어두운 남색에서 보라·주황을 지나 흰색으로. 같은 화면에서 셋을
+ * 번갈아 켜므로 어느 보기인지가 색만으로 구별돼야 한다.
+ */
+const JRAMP: [number, number, number][] = [
+  [16, 18, 30],
+  [58, 26, 96],
+  [140, 40, 110],
+  [216, 92, 60],
+  [246, 176, 62],
+  [255, 246, 214],
+];
+
+export function currentTint(f: CurrentField, i: number): [number, number, number] {
+  const v = f.J[i];
+  // 여섯 자릿수 아래는 "안 흐른다"로 본다. 그 아래를 살려 두면 수치 잡음이
+  // 격자 전체에 희미하게 깔려 정작 채널이 안 보인다.
+  const DEC = 6;
+  const t =
+    v > 0 && f.peak > 0
+      ? Math.max(0, Math.min(1, (Math.log10(v / f.peak) + DEC) / DEC))
+      : 0;
+  const u = t * (JRAMP.length - 1);
+  const k = Math.min(JRAMP.length - 2, Math.floor(u));
+  const a = JRAMP[k], b = JRAMP[k + 1], w = u - k;
+  return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+}
+
 /** 도핑 보기가 필요로 하는 것 전부. 단면·3D·내보내기가 같은 모양을 쓴다. */
 export interface DopingField {
   conc: Float32Array[];

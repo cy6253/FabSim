@@ -584,3 +584,13 @@ button.danger { background: #3a1f26; border-color: #5b2b35; color: #ffb3ba; padd
   border-radius: 3px; color: var(--dim); line-height: 1.6;
 }
 .caveat b { color: #d8b478; }
+
+/*
+ * 전류 범례 — 값이 아니라 방향만 보여 준다.
+ *
+ * |J|는 임의 단위라 눈금에 숫자를 적어도 읽을 수 없다. 이 그림에서 뜻이 있는
+ * 것은 "어디가 더 밝은가"뿐이므로 띠와 양끝 말만 남긴다.
+ */
+.legend .chip.swatch { padding: 2px 3px; }
+.legend .chip.swatch i { width: 18px; height: 12px; border-radius: 2px; }
+.legend .chip.dim { color: var(--dim); }

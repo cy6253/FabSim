@@ -9,7 +9,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { createSim, at, type Sim } from "../grid";
-import { solveCurrent, terminalCurrent, electrodeCells, DEFAULT_KNOBS, type Electrode } from "../ops/current";
+import {
+  solveCurrent, terminalCurrent, currentDensity, electrodeCells,
+  DEFAULT_KNOBS, type Electrode,
+} from "../ops/current";
 
 const MAT = (s: Sim, id: string) => s.lib.mat.index[id];
 
@@ -151,6 +154,52 @@ describe("전류 — 하나의 규칙에서 세 소자가 나온다", () => {
     const bare = new Uint8Array(s.NX * s.NY);
     for (let y = 0; y < 4; y++) bare[0 + s.NX * y] = 1;
     expect(electrodeCells(s, mat, bare, "metal").length).toBe(4);
+  });
+
+  it("전류밀도: 게이트를 열면 채널에 전류가 나타난다", () => {
+    // 전위 그림으로는 이걸 못 본다 — 금속 패드는 전위가 평평하고, 절연체
+    // 옆에서도 이웃 값이 그대로 이어져 보인다. σ와 ∇V를 곱해야 채널이 뜬다.
+    const s = createSim(28, 6, 14);
+    const mat = new Uint8Array(s.N);
+    const conc = fields(s);
+    const nd = DONOR(s), na = ACCEPTOR(s);
+    const top = 8;
+    box(s, mat, 0, 28, 0, 6, 2, top, MAT(s, "Si"), { field: conc[na], value: 0.02 });
+    box(s, mat, 2, 11, 0, 6, top - 2, top, MAT(s, "Si"), { field: conc[nd], value: 3.0 });
+    box(s, mat, 17, 26, 0, 6, top - 2, top, MAT(s, "Si"), { field: conc[nd], value: 3.0 });
+    box(s, mat, 10, 18, 0, 6, top, top + 1, MAT(s, "SiO2"));
+    box(s, mat, 10, 18, 0, 6, top + 1, top + 4, MAT(s, "W"));
+    box(s, mat, 2, 6, 0, 6, top, top + 3, MAT(s, "W"));
+    box(s, mat, 22, 26, 0, 6, top, top + 3, MAT(s, "W"));
+    const src = cellsOf(s, 2, 6, 0, 6, top, top + 3);
+    const drn = cellsOf(s, 22, 26, 0, 6, top, top + 3);
+    const gate = cellsOf(s, 10, 18, 0, 6, top + 1, top + 4);
+
+    /** 게이트 아래 표면 한 줄에서 가장 크게 흐르는 값 — 이것이 채널이다. */
+    const channelJ = (vg: number) => {
+      const r = run(s, mat, conc, [
+        { cells: src, volts: 0 }, { cells: drn, volts: 1 }, { cells: gate, volts: vg },
+      ]);
+      const J = currentDensity(s, r);
+      let best = 0;
+      for (let x = 12; x < 16; x++) {
+        const i = at(s, x, 3, top - 1);
+        if (J[i] > best) best = J[i];
+      }
+      return best;
+    };
+
+    const off = channelJ(0);
+    const on = channelJ(3);
+    // 채널이 열리면 그 자리에 전류가 자릿수로 나타난다
+    expect(on).toBeGreaterThan(off * 50);
+    // 절연체에는 어느 쪽이든 전류가 없다 — 색칠이 거짓말을 하지 않는지
+    const r = run(s, mat, conc, [
+      { cells: src, volts: 0 }, { cells: drn, volts: 1 }, { cells: gate, volts: 3 },
+    ]);
+    const J = currentDensity(s, r);
+    expect(J[at(s, 14, 3, top)]).toBe(0);   // 게이트 산화막
+    expect(J[at(s, 14, 3, 13)]).toBe(0);    // 진공
   });
 
   it("MOSFET: 게이트가 채널을 연다 — 코어에는 소자 이름이 없다", () => {

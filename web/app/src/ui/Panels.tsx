@@ -26,6 +26,8 @@ export function Legend(p: {
   doping?: boolean;
   /** 전압 보기 중인가. 범례가 전위 눈금으로 바뀐다. */
   voltage?: { lo: number; hi: number };
+  /** 전류 보기 중인가. 범례가 밝기 눈금으로 바뀐다. */
+  current?: boolean;
 }) {
   const items = [...p.present].filter((m) => m !== EMPTY).sort((a, b) => a - b);
 
@@ -33,6 +35,32 @@ export function Legend(p: {
    * 전압 보기에서도 재질 색은 하나도 안 나온다. 범례가 재질을 계속 보여 주면
    * 화면에 없는 색의 이름표가 되는데, 그건 없는 것보다 나쁘다.
    */
+  /*
+   * 전류 보기. 눈금에 숫자를 안 적는 이유가 있다 — |J|는 임의 단위라 값을
+   * 적어 봐야 읽을 수 없고, 이 그림에서 뜻이 있는 것은 **어디가 더 밝은가**
+   * 뿐이다. 그래서 "안 흐름 → 많이 흐름" 방향만 보여 준다.
+   */
+  if (p.current) {
+    const ramp: [string, string][] = [
+      ["rgb(16,18,30)", "전류가 없는 곳 — 절연체·공핍층·꺼진 채널"],
+      ["rgb(99,33,103)", ""],
+      ["rgb(216,92,60)", ""],
+      ["rgb(246,176,62)", ""],
+      ["rgb(255,246,214)", "가장 많이 흐르는 곳 — 배선과 열린 채널"],
+    ];
+    return (
+      <div className="legend">
+        <span className="chip dim" title="자릿수로 칠한다 — 로그 여섯 자릿수">안 흐름</span>
+        {ramp.map(([c, t], i) => (
+          <span key={i} className="chip swatch" title={t || "로그 여섯 자릿수"}>
+            <i style={{ background: c }} />
+          </span>
+        ))}
+        <span className="chip dim" title="자릿수로 칠한다 — 로그 여섯 자릿수">많이 흐름</span>
+      </div>
+    );
+  }
+
   if (p.voltage) {
     const { lo, hi } = p.voltage;
     return (

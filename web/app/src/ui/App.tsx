@@ -81,8 +81,16 @@ export function App() {
    * 덩어리가 뜨고 왜 그런지 알 방법이 없다. 측정을 한 번 돌린 뒤에만 켜진다.
    */
   const [voltage, setVoltage] = useState(false);
+  /**
+   * 단면을 전류밀도로 칠하는가.
+   *
+   * 전압과 조건은 같지만(측정을 한 번 돌렸어야 한다) 읽는 것이 다르다. 전위는
+   * 잘 통하는 곳에서 오히려 평평해서, 그림만 보고는 전류가 어디로 흘러가는지
+   * 알 수 없다 — 그걸 보려면 σ와 ∇V를 곱한 이 그림이어야 한다.
+   */
+  const [current, setCurrent] = useState(false);
   /** 측정 탭의 스윕 설정. 프로젝트가 아니라 화면 상태다. */
-  const [sweep, setSweep] = useState<SweepSetting>({ sweepId: "", from: 0, to: 3, points: 7 });
+  const [sweep, setSweep] = useState<SweepSetting>({ sweepId: "", from: 0, to: 3, points: 7, readId: "" });
   const [showVoids, setShowVoids] = useState(true);
   const [showDiff, setShowDiff] = useState(false);
   const [hidden, setHidden] = useState<Set<number>>(new Set());
@@ -136,10 +144,11 @@ export function App() {
       hidden: [...hidden].sort((a, b) => a - b),
       doping,
       voltage,
+      current,
       showVoids,
       showDiff,
     }),
-    [cut, cutAxis, smooth, mode, hidden, doping, voltage, showVoids, showDiff],
+    [cut, cutAxis, smooth, mode, hidden, doping, voltage, current, showVoids, showDiff],
   );
 
   const sim = useSimulation(project, viewOpts);
@@ -211,7 +220,7 @@ export function App() {
    * 다음 측정을 마치는 순간 사용자가 켠 적 없는 색으로 튄다.
    */
   useEffect(() => {
-    if (!sim.measurement) setVoltage(false);
+    if (!sim.measurement) { setVoltage(false); setCurrent(false); }
   }, [sim.measurement]);
 
   /** 프로젝트가 담고 있는 시점을 화면에 편다. 예제·파일·되살리기가 같이 쓴다. */
@@ -550,6 +559,7 @@ export function App() {
                   ? { lo: sim.measurement.vLo, hi: sim.measurement.vHi }
                   : undefined
               }
+              current={current && !!sim.measurement}
               present={present}
               hidden={hidden}
               voidCount={voidCount}
@@ -571,7 +581,10 @@ export function App() {
               <input
                 type="checkbox"
                 checked={doping}
-                onChange={(e) => { setDoping(e.target.checked); if (e.target.checked) setVoltage(false); }}
+                onChange={(e) => {
+                  setDoping(e.target.checked);
+                  if (e.target.checked) { setVoltage(false); setCurrent(false); }
+                }}
               />
               도핑
             </label>
@@ -583,9 +596,28 @@ export function App() {
                 <input
                   type="checkbox"
                   checked={voltage}
-                  onChange={(e) => { setVoltage(e.target.checked); if (e.target.checked) setDoping(false); }}
+                  onChange={(e) => {
+                    setVoltage(e.target.checked);
+                    if (e.target.checked) { setDoping(false); setCurrent(false); }
+                  }}
                 />
                 전압
+              </label>
+            )}
+            {sim.measurement && (
+              <label
+                className="toggle"
+                title="전류가 실제로 흐르는 곳 — 밝을수록 많이 흐른다. 로그 여섯 자릿수. 채널이 열리고 닫히는 것은 이 그림에서 보인다"
+              >
+                <input
+                  type="checkbox"
+                  checked={current}
+                  onChange={(e) => {
+                    setCurrent(e.target.checked);
+                    if (e.target.checked) { setDoping(false); setVoltage(false); }
+                  }}
+                />
+                전류
               </label>
             )}
             <label className="toggle" title="이번 단계가 더한 곳(초록)과 없앤 곳(자홍)">
@@ -740,8 +772,12 @@ export function App() {
               sweep={sweep}
               setSweep={setSweep}
               onMeasure={sim.runMeasure}
-              voltage={voltage}
-              onVoltage={(on) => { setVoltage(on); if (on) setDoping(false); }}
+              paint={current ? "current" : voltage ? "voltage" : "none"}
+              onPaint={(m) => {
+                setDoping(false);
+                setVoltage(m === "voltage");
+                setCurrent(m === "current");
+              }}
             />
           )}
         </section>

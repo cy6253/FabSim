@@ -52,6 +52,12 @@ export interface ViewOptions {
    * 없기 때문이다. 결과가 없으면 워커가 그냥 재질 색으로 돌려보낸다.
    */
   voltage: boolean;
+  /**
+   * 재질 대신 전류밀도 |J|를 칠한다. 전압과 같은 조건(측정을 한 번 돌렸어야
+   * 한다)이지만 읽는 것이 다르다 — 전위는 어디가 높은가를, 이것은 **어디로
+   * 흐르는가**를 보여 준다. 채널이 열리고 닫히는 것은 이쪽에서만 보인다.
+   */
+  current: boolean;
   showVoids: boolean;
   showDiff: boolean;
 }

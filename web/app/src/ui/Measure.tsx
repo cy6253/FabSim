@@ -11,15 +11,20 @@
  * 정류비, on/off, 그리고 전압을 올릴 때 전류가 어느 쪽으로 가는가. 그걸 안
  * 적으면 학생이 그 숫자를 mA로 읽는다.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { MeasurePoint } from "../core/runner/executor";
 import type { Measurement } from "./useSimulation";
+
+/** 측정을 마친 뒤 단면을 무엇으로 칠할까. */
+export type PaintMode = "none" | "voltage" | "current";
 
 export interface SweepSetting {
   sweepId: string;
   from: number;
   to: number;
   points: number;
+  /** 곡선으로 그릴 전극. 빈 값이면 자동으로 고른다. */
+  readId?: string;
 }
 
 export function Measure(p: {
@@ -29,15 +34,42 @@ export function Measure(p: {
   sweep: SweepSetting;
   setSweep: (s: SweepSetting) => void;
   onRun: (req: { sweepId?: string; from?: number; to?: number; points?: number }) => void;
-  /** 단면을 전압으로 칠하고 있는가. 측정을 마쳐야 켤 수 있다. */
-  voltage: boolean;
-  onVoltage: (on: boolean) => void;
+  /** 단면을 무엇으로 칠하고 있는가. 측정을 마쳐야 고를 수 있다. */
+  paint: PaintMode;
+  onPaint: (m: PaintMode) => void;
 }) {
   const els = p.electrodes;
   const m = p.measurement;
   const swept = m?.sweepId ? m.points : [];
-  /** 곡선이 보여 줄 전극 — 훑는 것 말고 나머지 중 첫째(보통 드레인). */
-  const readId = els.find((e) => e.nodeId !== p.sweep.sweepId)?.nodeId ?? els[0]?.nodeId;
+
+  /**
+   * 곡선으로 그릴 전극.
+   *
+   * 처음 판은 "훑는 것 말고 첫째"였는데, 그게 하필 소스였다. 소스와 드레인은
+   * 키르히호프로 크기가 같아야 하지만 **꺼진 상태에서는 다르다** — 수렴하다 만
+   * 잔차가 한쪽 단자에 얹히기 때문이다. 실측으로 같은 스윕에서 드레인은
+   * on/off 23,952, 소스는 438이 나왔다. 곡선이 조용히 소스를 골라 정류비를
+   * 54배 나쁘게 보여 주고 있었다.
+   *
+   * 그래서 기본값을 **스윕에 가장 크게 반응하는 전극**으로 바꿨다. 게이트를
+   * 훑으면 드레인이 뽑히고, 다이오드처럼 둘뿐이면 나머지 하나가 뽑힌다.
+   * 사용자가 직접 고르면 그쪽이 이긴다.
+   */
+  const readId = useMemo(() => {
+    const pick = p.sweep.readId;
+    if (pick && els.some((e) => e.nodeId === pick)) return pick;
+    const cand = els.filter((e) => e.nodeId !== p.sweep.sweepId && e.cells > 0);
+    const pool = cand.length ? cand : els;
+    if (!m || m.points.length < 2) return pool[0]?.nodeId;
+    let best = pool[0]?.nodeId, bestSpan = -1;
+    for (const e of pool) {
+      const a = Math.abs(m.points[0].currents[e.nodeId] ?? 0);
+      const b = Math.abs(m.points[m.points.length - 1].currents[e.nodeId] ?? 0);
+      const span = a > 0 && b > 0 ? Math.max(a / b, b / a) : 0;
+      if (span > bestSpan) { bestSpan = span; best = e.nodeId; }
+    }
+    return best;
+  }, [els, m, p.sweep.readId, p.sweep.sweepId]);
 
   if (els.length === 0)
     return (
@@ -111,6 +143,17 @@ export function Measure(p: {
             </label>
           </>
         )}
+        {p.sweep.sweepId && (
+          <label>
+            <span>곡선으로 볼 전극</span>
+            <select value={p.sweep.readId ?? ""} onChange={(e) => set({ readId: e.target.value })}>
+              <option value="">— 자동 (가장 크게 변하는 쪽) —</option>
+              {els.map((e) => (
+                <option key={e.nodeId} value={e.nodeId}>{e.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           className="primary"
           disabled={!!p.measuring || els.length < 2}
@@ -130,20 +173,26 @@ export function Measure(p: {
           {p.measuring ? `푸는 중 ${p.measuring.index + 1}/${p.measuring.total}` : "전류 풀기"}
         </button>
         {m && (
-          <label className="inline">
-            <input
-              type="checkbox"
-              checked={p.voltage}
-              onChange={(e) => p.onVoltage(e.target.checked)}
-            />
-            <span>단면을 전압으로</span>
+          <label>
+            <span>단면 색칠</span>
+            <select value={p.paint} onChange={(e) => p.onPaint(e.target.value as PaintMode)}>
+              <option value="none">재질</option>
+              <option value="voltage">전위 — 어디가 높은가</option>
+              <option value="current">전류 — 어디로 흐르는가</option>
+            </select>
           </label>
         )}
       </div>
 
       {els.length < 2 && <p className="hint">전류가 흐르려면 전극이 최소 둘이어야 합니다.</p>}
 
-      {swept.length > 1 && readId && <IVChart points={swept} readId={readId} />}
+      {swept.length > 1 && readId && (
+        <IVChart
+          points={swept}
+          readId={readId}
+          label={els.find((e) => e.nodeId === readId)?.name ?? ""}
+        />
+      )}
 
       {m && (
         <p className="voidline">
@@ -177,7 +226,7 @@ function fmtI(v: number | undefined): string {
  * on/off 수천 — 선형 눈금에서는 off 쪽이 통째로 바닥에 눌려 "0"으로 보이고,
  * 그러면 문턱 아래에서 전류가 어떻게 움직이는지가 사라진다.
  */
-function IVChart(p: { points: MeasurePoint[]; readId: string }) {
+function IVChart(p: { points: MeasurePoint[]; readId: string; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -268,7 +317,7 @@ function IVChart(p: { points: MeasurePoint[]; readId: string }) {
     <div className="ivchart">
       <canvas ref={ref} />
       <p className="voidline">
-        세로는 |전류|, 로그 여섯 자릿수 · 양끝 비{" "}
+        <b>{p.label}</b> 전류 · 로그 여섯 자릿수 · 양끝 비{" "}
         <b>{ratio > 0 ? ratio.toLocaleString(undefined, { maximumFractionDigits: 0 }) : "—"}배</b>
         {anyNeg && " · 속이 빈 점은 전류가 반대로 흐른 곳입니다"}
       </p>

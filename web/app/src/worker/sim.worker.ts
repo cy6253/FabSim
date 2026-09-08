@@ -17,7 +17,7 @@ import { diffMask } from "../core/education/measure";
 import { NODE_SPEC_BY_TYPE } from "../core/project/nodes";
 import { buildMesh, buildSmoothMesh } from "../core/render/mesh";
 import { acceptorsOf, donorsOf } from "../core/library";
-import type { DopingField, VoltageField } from "../core/render/slice";
+import type { CurrentField, DopingField, VoltageField } from "../core/render/slice";
 import type { Project } from "../core/project/types";
 import type { FromWorker, StepMeta, ToWorker, ViewOptions } from "./protocol";
 
@@ -37,7 +37,7 @@ let meshSeq = 0;
  * 전류를 다시 풀 수는 없다 — 공정 한 단계보다 훨씬 무겁다. 어느 단계의
  * 답인지를 같이 들고 있다가, 보고 있는 단계가 그 단계일 때만 칠한다.
  */
-let solved: { signature: string; field: VoltageField } | null = null;
+let solved: { signature: string; field: VoltageField; current: CurrentField } | null = null;
 
 const post = (m: FromWorker, transfer?: Transferable[]) =>
   transfer ? ctx.postMessage(m, transfer) : ctx.postMessage(m);
@@ -125,6 +125,7 @@ function sendMesh(v: ViewOptions, token: number) {
     // 이 단계에서 실제로 푼 답이 있을 때만 칠한다. 다른 단계의 전위를 그리면
     // 구조와 색이 어긋난 그림이 되는데, 그건 틀린 것보다 나쁘다.
     voltage: v.voltage && solved?.signature === held.signature ? solved.field : undefined,
+    current: v.current && solved?.signature === held.signature ? solved.current : undefined,
     diff: v.showDiff ? held.diff : undefined,
   };
   const m = v.mode === "smooth" ? buildSmoothMesh(held.mat, opts) : buildMesh(held.mat, opts);
@@ -261,9 +262,12 @@ async function measure(req: MeasureRequest, token: number, v: ViewOptions) {
     }
     if (!Number.isFinite(lo)) { lo = 0; hi = 1; }
     if (f) {
+      // |J|는 실행기가 풀면서 한 번만 만들어 준다. 절단 슬라이더를 움직일 때마다
+      // 다시 재는 것은 같은 해에서 같은 답을 두 번 구하는 일이다.
       solved = {
         signature: f.signature,
         field: { V: r.field.V, sigma: r.field.sigma, lo, hi, depletion: r.field.depletion },
+        current: { J: r.J, peak: r.jPeak },
       };
       // 방금 푼 것을 바로 보여 준다 — 전압 보기가 켜져 있으면 색이 갈린다.
       hold(req.leaf, r.step, frames);

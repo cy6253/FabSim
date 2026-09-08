@@ -11,7 +11,10 @@
  */
 import { EMPTY, MATCOL, VOIDCOL } from "../materials";
 import { blurField, surfaceNets } from "./surfaceNets";
-import { dopingTint, mixDiff, netDoping, voltageTint, type DopingField, type VoltageField } from "./slice";
+import {
+  dopingTint, mixDiff, netDoping, voltageTint, currentTint,
+  type CurrentField, type DopingField, type VoltageField,
+} from "./slice";
 
 export interface Mesh {
   position: Float32Array;
@@ -68,6 +71,11 @@ export interface MeshOptions {
    * 없지만, 있다면 방금 돌린 계산을 보여 주는 쪽이 맞다.
    */
   voltage?: VoltageField;
+  /**
+   * 재질 대신 전류밀도 |J|를 칠한다. 셋(도핑·전위·전류) 중 가장 앞선다 —
+   * "어디로 흐르는가"는 방금 사용자가 직접 물어본 것이라 다른 색을 덮는다.
+   */
+  current?: CurrentField;
   /** 변경분 하이라이트. 1 = 이번 단계가 더한 곳, 2 = 없앤 곳. */
   diff?: Uint8Array;
   /** 이 재질은 숨긴다 (재질별 토글). */
@@ -155,11 +163,13 @@ export function buildMesh(mat: Uint8Array, o: MeshOptions): Mesh {
         if (!visible(x, y, z)) continue;
         const m = mat[i];
         let col: [number, number, number] =
-          o.voltage && m !== EMPTY
-            ? voltageTint(o.voltage, i)
-            : dope && m !== EMPTY && peak > 0
-              ? dopingTint(dope, i, peak)
-              : m === EMPTY ? VOIDCOL : MATCOL[m] ?? [200, 200, 200];
+          o.current && m !== EMPTY
+            ? currentTint(o.current, i)
+            : o.voltage && m !== EMPTY
+              ? voltageTint(o.voltage, i)
+              : dope && m !== EMPTY && peak > 0
+                ? dopingTint(dope, i, peak)
+                : m === EMPTY ? VOIDCOL : MATCOL[m] ?? [200, 200, 200];
         if (o.diff) col = mixDiff(col, o.diff[i]);
         if (!visible(x + 1, y, z)) emit(x, y, z, 0, col);
         if (!visible(x - 1, y, z)) emit(x, y, z, 1, col);
@@ -519,12 +529,14 @@ export function buildSmoothMesh(mat: Uint8Array, o: MeshOptions): Mesh {
     const vz = Math.max(0, Math.min(limZ - 1, Math.round(sz)));
     const vi = vx + nx * (vy + ny * vz);
     let c: [number, number, number] =
-      o.voltage && m !== EMPTY
-        ? voltageTint(o.voltage, vi)
-        : dope && m !== EMPTY && peak > 0
-          ? // 세기는 삼선형으로(접합면이 복셀 계단 없이 번진다), 색상은 그 칸의 이온으로.
-            dopingTint(dope, vi, peak, netAt(sx, sy, sz))
-          : m === EMPTY ? VOIDCOL : MATCOL[m] ?? [200, 200, 200];
+      o.current && m !== EMPTY
+        ? currentTint(o.current, vi)
+        : o.voltage && m !== EMPTY
+          ? voltageTint(o.voltage, vi)
+          : dope && m !== EMPTY && peak > 0
+            ? // 세기는 삼선형으로(접합면이 복셀 계단 없이 번진다), 색상은 그 칸의 이온으로.
+              dopingTint(dope, vi, peak, netAt(sx, sy, sz))
+            : m === EMPTY ? VOIDCOL : MATCOL[m] ?? [200, 200, 200];
     if (o.diff) c = mixDiff(c, o.diff[vi]);
     for (let v2 = 0; v2 < 3; v2++) {
       color[w + v2 * 3] = c[0] / 255;

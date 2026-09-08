@@ -10,7 +10,7 @@
  */
 import { useState } from "react";
 import { Profile, Diagnostics, Probe } from "./Panels";
-import { Measure, type SweepSetting } from "./Measure";
+import { Measure, type PaintMode, type SweepSetting } from "./Measure";
 import type { Library } from "../core/library";
 import type { Diagnostic } from "../core/education/diagnostics";
 import type { Measurement, ViewData } from "./useSimulation";
@@ -35,8 +35,8 @@ export function Details(p: {
   sweep: SweepSetting;
   setSweep: (s: SweepSetting) => void;
   onMeasure: (req: { sweepId?: string; from?: number; to?: number; points?: number }) => void;
-  voltage: boolean;
-  onVoltage: (on: boolean) => void;
+  paint: PaintMode;
+  onPaint: (m: PaintMode) => void;
 }) {
   // 기본은 접힘. 3D가 주인공이니 세로를 내주고, 진단 배지가 접힌 채로도
   // 볼 이유가 있는지 알려 준다.
@@ -114,8 +114,8 @@ export function Details(p: {
             sweep={p.sweep}
             setSweep={p.setSweep}
             onRun={p.onMeasure}
-            voltage={p.voltage}
-            onVoltage={p.onVoltage}
+            paint={p.paint}
+            onPaint={p.onPaint}
           />
         </div>
       )}

@@ -813,6 +813,52 @@ export function terminalCurrent(
   return tot;
 }
 
+/* ------------------------------------------------------------ 전류밀도 */
+
+/**
+ * 각 칸의 전류밀도 크기 |J| = |σ∇V|.
+ *
+ * **전위 그림으로는 전류를 읽을 수 없다.** 전위는 잘 통하는 곳에서 오히려
+ * 평평하고(금속 패드 전체가 한 색이다), 아무것도 안 흐르는 절연체 옆에서도
+ * 이웃 값이 그대로 이어져 보인다. "어디로 흘러가는가"는 σ와 ∇V를 **곱해야**
+ * 나온다 — 잘 통하면서 동시에 전위가 기울어진 곳만 밝아진다. 채널이 열리고
+ * 닫히는 것이 눈에 보이는 것은 이 그림이지 전위 그림이 아니다.
+ *
+ * 면마다의 전도도는 이완에 쓴 것과 같은 조화평균이다. 한 축의 성분은 그 칸의
+ * 양쪽 면을 지나는 전류의 평균으로 잡는다 — 칸 하나를 통과해 지나가는 양이다.
+ */
+export function currentDensity(s: Sim, r: CurrentResult): Float32Array {
+  const { N, NX, NY, NZ } = s;
+  const { V, sigma } = r;
+  const out = new Float32Array(N);
+  const step = [1, NX, NX * NY];
+  const lim = [NX, NY, NZ];
+  for (let i = 0; i < N; i++) {
+    const si = sigma[i];
+    if (!(si > 0)) continue;
+    const c = [XOF(s, i), YOF(s, i), ZOF(s, i)];
+    let sum = 0;
+    for (let d = 0; d < 3; d++) {
+      const st = step[d];
+      // 들어오는 쪽과 나가는 쪽 — 둘 다 +방향 흐름을 양으로 잰다.
+      let inflow = 0, outflow = 0, n = 0;
+      if (c[d] > 0) {
+        const j = i - st, sj = sigma[j];
+        if (sj > 0) { inflow = ((2 * si * sj) / (si + sj)) * (V[j] - V[i]); n++; }
+      }
+      if (c[d] < lim[d] - 1) {
+        const j = i + st, sj = sigma[j];
+        if (sj > 0) { outflow = ((2 * si * sj) / (si + sj)) * (V[i] - V[j]); n++; }
+      }
+      if (n === 0) continue;
+      const comp = (inflow + outflow) / n;
+      sum += comp * comp;
+    }
+    out[i] = Math.sqrt(sum);
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ 전극 */
 
 /** 탐침이 마스크가 덮은 컬럼에서 무엇에 닿는가. */

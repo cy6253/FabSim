@@ -28,7 +28,7 @@ import {
   opSubstrate, opDeposit, opEtch, opPRCoat, opExpose, opDevelop,
   opStrip, opCMP, opImplant, opAnneal, annealPlan, opOxidize, opSilicide,
   dopantFollowsMaterial,
-  solveCurrent, terminalCurrent, electrodeCells, DEFAULT_KNOBS,
+  solveCurrent, terminalCurrent, currentDensity, electrodeCells, DEFAULT_KNOBS,
   type CurrentResult, type ElectrodeReach,
 } from "../ops";
 import { NODE_SPEC_BY_TYPE } from "../project/nodes";
@@ -149,6 +149,14 @@ export interface MeasureResult {
   points: MeasurePoint[];
   /** 마지막으로 푼 점의 결과. 단면 색칠이 읽는다. */
   field: CurrentResult;
+  /**
+   * 마지막 점의 전류밀도 |J|와 그 최대값.
+   *
+   * 실행기가 만들어 준다 — 화면 쪽에서 만들려면 Sim이 필요한데, 그것 하나
+   * 때문에 격자를 밖으로 내보내는 것은 값이 안 맞는 거래다.
+   */
+  J: Float32Array;
+  jPeak: number;
   ms: number;
 }
 
@@ -722,7 +730,10 @@ export class Executor {
       opt.onPoint?.(k, npt, p);
     }
 
-    return { step, electrodes: els, points, field: field!, ms: Date.now() - t0 };
+    const J = currentDensity(this.sim, field!);
+    let jPeak = 0;
+    for (let i = 0; i < J.length; i++) if (J[i] > jPeak) jPeak = J[i];
+    return { step, electrodes: els, points, field: field!, J, jPeak, ms: Date.now() - t0 };
   }
 
   private apply(n: RecipeNode, mat: Uint8Array, phi: Float32Array, conc: Float32Array[]): string {

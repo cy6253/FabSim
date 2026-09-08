@@ -42,6 +42,7 @@ export {
 export {
   solveCurrent,
   terminalCurrent,
+  currentDensity,
   electrodeCells,
   netDoping,
   DEFAULT_KNOBS,
