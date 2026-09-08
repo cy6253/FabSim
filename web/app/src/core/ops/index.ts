@@ -35,3 +35,19 @@ export {
   type SilicideResult,
   type SilicideRecipe,
 } from "./thermal";
+/**
+ * 전류는 공정 연산자가 아니다 — 구조를 바꾸지 않고 **읽기만** 한다.
+ * 그래도 같은 격자·같은 재질 표 위에서 도는 것이라 여기서 같이 내보낸다.
+ */
+export {
+  solveCurrent,
+  terminalCurrent,
+  currentDensity,
+  electrodeCells,
+  netDoping,
+  DEFAULT_KNOBS,
+  type CurrentKnobs,
+  type CurrentResult,
+  type Electrode,
+  type ElectrodeReach,
+} from "./current";

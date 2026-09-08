@@ -59,12 +59,20 @@ export type ParamSpec =
       default: string;
       help?: string;
     }
-  | { kind: "boolean"; key: string; label: string; default: boolean; help?: string };
+  | { kind: "boolean"; key: string; label: string; default: boolean; help?: string }
+  /**
+   * 자유 문자열. 지금은 전극 이름 하나가 쓴다.
+   *
+   * 다른 노브는 전부 목록이나 숫자다 — 그래야 결과가 값에서 정해진다. 전극
+   * 이름만은 계산에 안 들어가고 **사람이 고를 때만** 쓰이므로 예외다.
+   * "게이트"와 "드레인"을 이름으로 못 부르면 측정 탭이 성립하지 않는다.
+   */
+  | { kind: "text"; key: string; label: string; default: string; maxLength?: number; help?: string };
 
 export interface NodeSpec {
   type: string;
   label: string;
-  category: "기판" | "증착" | "식각" | "리소그래피" | "평탄화" | "도핑" | "열공정" | "자산";
+  category: "기판" | "증착" | "식각" | "리소그래피" | "평탄화" | "도핑" | "열공정" | "측정" | "자산";
   /** 마스크 입력 포트를 받는가 (노광·이온 주입). */
   wantsMask?: boolean;
   /** 상태를 바꾸지 않는 자산 노드인가 (마스크). */
@@ -282,6 +290,32 @@ export const NODE_SPECS: NodeSpec[] = [
     teaches: "마스크 없이 산화막 패턴만으로 배치된다 — 자기정렬(salicide)",
   },
   {
+    type: "electrode",
+    label: "전극",
+    category: "측정",
+    wantsMask: true,
+    params: [
+      {
+        kind: "text", key: "name", label: "이름", default: "전극", maxLength: 24,
+        help: "측정 탭이 이 이름으로 부릅니다",
+      },
+      {
+        kind: "number", key: "volts", label: "전압", min: -10, max: 10, step: 0.05, default: 0,
+        unit: "V", help: "측정 탭에서 이 값을 스윕할 수 있습니다",
+      },
+      {
+        kind: "select", key: "reach", label: "닿는 곳", default: "metal",
+        options: [
+          { value: "metal", label: "표면의 금속층 전체" },
+          { value: "surface", label: "표면 한 칸" },
+          { value: "bottom", label: "격자 바닥 (기판 접촉)" },
+        ],
+        help: "마스크가 덮은 컬럼에서 탐침이 무엇에 닿는가",
+      },
+    ],
+    teaches: "구조를 바꾸지 않는다 — 탐침을 어디에 내리는지만 정한다. 전류는 측정 탭이 푼다",
+  },
+  {
     type: "mask",
     label: "마스크",
     category: "자산",
@@ -336,6 +370,7 @@ export function summarize(type: string, params: Record<string, ParamValue>): str
   const spec = NODE_SPEC_BY_TYPE[type];
   if (!spec) return "";
   const pick =
+    spec.params.find((p) => p.kind === "text") ??
     spec.params.find((p) => p.kind === "select" && p.key !== "maskId") ??
     spec.params.find((p) => p.kind === "number" && p.key !== "dx" && p.key !== "dy");
   if (!pick) return "";

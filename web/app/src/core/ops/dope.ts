@@ -83,12 +83,29 @@ export function opImplant(
         const d = entry - z;
         zw[z - z0] = Math.exp(-((d - rp) * (d - rp)) / (2 * sd * sd));
       }
+      /*
+       * 옆으로 튄 이온이 격자 밖으로 나가면 **되비친다.**
+       *
+       * 격자는 무한한 웨이퍼를 들여다보는 창이다. 밖으로 산란한 이온만큼
+       * 밖에서도 들어오므로, 물리적으로 옳은 경계는 반사(무흐름)다.
+       *
+       * 예전에는 그냥 버리고 컬럼별로 다시 정규화했다. 도즈는 보존됐지만
+       * 가장자리 컬럼은 제 몫을 더 좁은 데 몰아 주게 돼서, **마스크 없는
+       * 균일 주입이 가장자리에서 균일하지 않았다.** 실측으로 y 방향 농도가
+       * 최대 14%까지 달랐다. 물리적으로 없는 무늬이고, 도핑 보기에도 그대로
+       * 보이며, y로 균일한 구조를 한 장으로 줄이는 최적화도 이것 때문에
+       * 한 번도 걸리지 않았다.
+       */
       for (let oy = -R; oy <= R; oy++) {
-        const ty = y + oy;
-        if (ty < 0 || ty >= NY) continue;
+        let ty = y + oy;
+        if (ty < 0) ty = -ty - 1;
+        else if (ty >= NY) ty = 2 * NY - ty - 1;
+        if (ty < 0 || ty >= NY) continue;   // 격자가 산란 반경보다 얇을 때
         const wy = lat[oy + R];
         for (let ox = -R; ox <= R; ox++) {
-          const tx = x + ox;
+          let tx = x + ox;
+          if (tx < 0) tx = -tx - 1;
+          else if (tx >= NX) tx = 2 * NX - tx - 1;
           if (tx < 0 || tx >= NX) continue;
           const wxy = wy * lat[ox + R];
           if (wxy < 1e-6) continue;

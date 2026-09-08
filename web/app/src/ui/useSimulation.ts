@@ -18,6 +18,7 @@ import { NODE_SPEC_BY_TYPE } from "../core/project/nodes";
 import { sortDiagnostics } from "../core/education/diagnostics";
 import type { FromWorker, StepMeta, ToWorker, ViewOptions } from "../worker/protocol";
 import type { Diagnostic } from "../core/education/diagnostics";
+import type { MeasurePoint, MeasureRequest } from "../core/runner/executor";
 
 export interface ViewData {
   step: number;
@@ -29,6 +30,8 @@ export interface ViewData {
   conc: Float32Array[];
   /** 직전 단계 대비 변경분. 1 = 추가, 2 = 제거. */
   diff?: Uint8Array;
+  /** 이 단계까지 놓인 전극. 측정 탭이 이걸 보고 목록을 만든다. */
+  electrodes: { nodeId: string; name: string; volts: number; cells: number }[];
 }
 
 /**
@@ -56,6 +59,26 @@ export interface MeshData {
   ms: number;
 }
 
+/**
+ * 마지막 측정 결과.
+ *
+ * 이 단계에 묶여 있다 — 다른 단계로 옮기면 버린다. 구조가 달라지면 같은
+ * 전극이라도 닿는 곳이 달라지므로, 남겨 두면 남의 구조의 전류를 보여 주게 된다.
+ */
+export interface Measurement {
+  step: number;
+  electrodes: { nodeId: string; name: string; volts: number; cells: number }[];
+  points: MeasurePoint[];
+  sweepId?: string;
+  vLo: number;
+  vHi: number;
+  depletionW: number;
+  /** 최대 전류밀도 — 전류 색칠의 눈금 기준. */
+  jPeak: number;
+  converged: boolean;
+  ms: number;
+}
+
 export interface SimState {
   /** 이 갈래의 공정 노드들 (마스크 제외). 실행 전에도 목록은 있다. */
   chain: { id: string; label: string; note?: string }[];
@@ -73,6 +96,12 @@ export interface SimState {
   cacheBytes: number;
   /** 계산된 구간의 진단. 심각도 순으로 정렬돼 있다. */
   diagnostics: Diagnostic[];
+  /** 마지막 측정 결과. 보고 있는 단계의 것만 남는다. */
+  measurement: Measurement | null;
+  /** 측정이 도는 중이면 몇 번째 점인가. */
+  measuring: { index: number; total: number } | null;
+  /** 전류를 푼다. leaf와 단계는 훅이 채운다. */
+  runMeasure: (req: Omit<MeasureRequest, "leaf" | "upTo">) => void;
 }
 
 const EDIT_DEBOUNCE_MS = 140;
@@ -107,6 +136,8 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
   const [error, setError] = useState<SimError | null>(null);
   const [cacheBytes, setCacheBytes] = useState(0);
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
+  const [measurement, setMeasurement] = useState<Measurement | null>(null);
+  const [measuring, setMeasuring] = useState<{ index: number; total: number } | null>(null);
 
   // 그래프에서 바로 뽑는 것 — 실행을 기다리지 않고 타임라인을 그릴 수 있다.
   const graph = useMemo(() => indexGraph(project), [project]);
@@ -151,6 +182,7 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
           setView({
             step: m.step, nx: m.nx, ny: m.ny, nz: m.nz,
             mat: m.mat, voids: m.voids, conc: m.conc, diff: m.diff,
+            electrodes: m.electrodes,
           });
           setBusy(false);
           break;
@@ -165,10 +197,22 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
             triangles: m.triangles, ms: m.ms,
           });
           break;
+        case "measureProgress":
+          setMeasuring({ index: m.index, total: m.total });
+          break;
+        case "measureData":
+          setMeasuring(null);
+          setMeasurement({
+            step: m.step, electrodes: m.electrodes, points: m.points, sweepId: m.sweepId,
+            vLo: m.vLo, vHi: m.vHi, depletionW: m.depletionW, jPeak: m.jPeak,
+            converged: m.converged, ms: m.ms,
+          });
+          break;
         case "error":
           setError({ message: m.message, step: m.step, label: m.label });
           setBusy(false);
           setProgress(null);
+          setMeasuring(null);
           break;
       }
     };
@@ -197,6 +241,9 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
       setError(null);
       setBusy(true);
       setDiagnostics([]);
+      // 구조가 바뀌면 앞의 전류는 남의 구조의 것이다. 같이 버린다.
+      setMeasurement(null);
+      setMeasuring(null);
       send({ type: "setProject", project });
       // 계산과 그림이 한 요청이다. 예전처럼 view를 따로 보내면 그게 run의 첫
       // 양보 순간에 처리되면서 동기로 끝까지 돌아 진행 표시가 멈춰 버린다.
@@ -219,6 +266,23 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
     return () => { if (meshTimerRef.current) clearTimeout(meshTimerRef.current); };
   }, [viewOpts, send]);
 
+  const runMeasure = useCallback(
+    (req: Omit<MeasureRequest, "leaf" | "upTo">) => {
+      if (!activeLeaf || chain.length === 0) return;
+      const token = ++tokenRef.current;
+      setError(null);
+      setMeasurement(null);
+      setMeasuring({ index: 0, total: req.points ?? 1 });
+      send({
+        type: "measure",
+        token,
+        req: { ...req, leaf: activeLeaf, upTo: Math.min(step, chain.length - 1) },
+        view: viewRef.current,
+      });
+    },
+    [activeLeaf, chain.length, step, send],
+  );
+
   // 갈래가 짧아지면 보던 단계가 범위를 벗어난다.
   useEffect(() => {
     if (chain.length > 0 && step > chain.length - 1) setStep(chain.length - 1);
@@ -238,5 +302,8 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
     error,
     cacheBytes,
     diagnostics,
+    measurement,
+    measuring,
+    runMeasure,
   };
 }

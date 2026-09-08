@@ -121,6 +121,97 @@ function dopingColor(
   return [base + (hue[0] - base) * t, base + (hue[1] - base) * t, base + (hue[2] - base) * t];
 }
 
+/* ------------------------------------------------------------- 전압 보기 */
+
+/** 전압 보기가 필요로 하는 것 전부. 마지막으로 푼 결과를 그대로 들고 다닌다. */
+export interface VoltageField {
+  V: Float32Array;
+  /** 각 칸의 전도도. 0인 칸에는 전위가 정의되지 않는다 — 회색으로 둔다. */
+  sigma: Float32Array;
+  lo: number;
+  hi: number;
+  /** 공핍 정도 0..1. 공핍된 곳을 어둡게 해 접합이 어디까지 벌어졌는지 보인다. */
+  depletion?: Float32Array;
+}
+
+/** 낮은 쪽 파랑, 가운데 회색, 높은 쪽 붉은색. */
+const VLO: [number, number, number] = [58, 122, 224];
+const VMID: [number, number, number] = [130, 130, 138];
+const VHI: [number, number, number] = [226, 86, 62];
+
+/**
+ * 전위를 색으로.
+ *
+ * 도핑과 달리 **선형 눈금**이다. 전위는 자릿수로 읽는 양이 아니라 차이로 읽는
+ * 양이고, 학생이 보아야 하는 것은 "어디서 전압이 떨어지는가"다 — 로그로 칠하면
+ * 그 기울기가 사라진다.
+ *
+ * σ가 0인 칸은 방정식이 없어 V가 그냥 0으로 남아 있다. 그걸 그대로 칠하면
+ * 절연체가 전부 "중간 전위"로 보인다. 어두운 회색으로 빼 둔다.
+ */
+export function voltageTint(f: VoltageField, i: number): [number, number, number] {
+  if (!(f.sigma[i] > 0)) return [56, 60, 66];
+  const span = f.hi - f.lo;
+  const t = span > 0 ? Math.max(0, Math.min(1, (f.V[i] - f.lo) / span)) : 0.5;
+  const u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+  const a = t < 0.5 ? VLO : VMID;
+  const b = t < 0.5 ? VMID : VHI;
+  let c: [number, number, number] = [
+    a[0] + (b[0] - a[0]) * u,
+    a[1] + (b[1] - a[1]) * u,
+    a[2] + (b[2] - a[2]) * u,
+  ];
+  // 공핍된 곳은 어둡게. 접합이 어디까지 벌어졌는지가 색의 밝기로 읽힌다.
+  const d = f.depletion?.[i] ?? 0;
+  if (d > 0) { const k = 1 - 0.55 * Math.min(1, d); c = [c[0] * k, c[1] * k, c[2] * k]; }
+  return c;
+}
+
+/* ------------------------------------------------------------- 전류 보기 */
+
+/** 전류 보기가 필요로 하는 것. |J|와, 눈금을 정할 최대값. */
+export interface CurrentField {
+  /** 각 칸의 전류밀도 크기. */
+  J: Float32Array;
+  /** 격자 전체의 최대 |J|. 로그 눈금의 기준이다. */
+  peak: number;
+}
+
+/**
+ * 전류가 흐르는 곳은 밝고 안 흐르는 곳은 어둡다. **로그 눈금**이다.
+ *
+ * 선형으로 칠하면 아무것도 안 보인다 — 금속 배선과 채널이 자릿수로 차이 나서
+ * 채널이 통째로 검게 눌린다. 이 모델이 옳게 보여 주는 것도 값이 아니라
+ * 자릿수이므로(정성적 근사), 눈금도 자릿수로 잡는 편이 정직하다.
+ *
+ * 색은 도핑(파랑↔붉은색)이나 전위(파랑–회색–붉은색)와 겹치지 않게 **달아오르는**
+ * 쪽으로 잡았다 — 어두운 남색에서 보라·주황을 지나 흰색으로. 같은 화면에서 셋을
+ * 번갈아 켜므로 어느 보기인지가 색만으로 구별돼야 한다.
+ */
+const JRAMP: [number, number, number][] = [
+  [16, 18, 30],
+  [58, 26, 96],
+  [140, 40, 110],
+  [216, 92, 60],
+  [246, 176, 62],
+  [255, 246, 214],
+];
+
+export function currentTint(f: CurrentField, i: number): [number, number, number] {
+  const v = f.J[i];
+  // 여섯 자릿수 아래는 "안 흐른다"로 본다. 그 아래를 살려 두면 수치 잡음이
+  // 격자 전체에 희미하게 깔려 정작 채널이 안 보인다.
+  const DEC = 6;
+  const t =
+    v > 0 && f.peak > 0
+      ? Math.max(0, Math.min(1, (Math.log10(v / f.peak) + DEC) / DEC))
+      : 0;
+  const u = t * (JRAMP.length - 1);
+  const k = Math.min(JRAMP.length - 2, Math.floor(u));
+  const a = JRAMP[k], b = JRAMP[k + 1], w = u - k;
+  return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+}
+
 /** 도핑 보기가 필요로 하는 것 전부. 단면·3D·내보내기가 같은 모양을 쓴다. */
 export interface DopingField {
   conc: Float32Array[];

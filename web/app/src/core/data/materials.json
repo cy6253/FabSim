@@ -34,164 +34,261 @@
       "id": "vacuum",
       "name": "-",
       "kind": "vacuum",
-      "color": [0, 0, 0],
+      "color": [
+        0,
+        0,
+        0
+      ],
       "diffusionFactor": 0,
       "exposure": "transparent",
-      "carriesOxidant": true
+      "carriesOxidant": true,
+      "conductivity": 0.0
     },
     {
       "id": "Si",
       "name": "Si",
       "kind": "semiconductor",
-      "color": [100, 116, 143],
+      "color": [
+        100,
+        116,
+        143
+      ],
       "diffusionFactor": 1,
       "exposure": "opaque",
       "oxidizesTo": "SiO2",
-      "expansion": 2.17
+      "expansion": 2.17,
+      "dopedConduction": true,
+      "intrinsicSigma": 0.0001
     },
     {
       "id": "SiO2",
       "name": "SiO2",
       "kind": "insulator",
-      "color": [232, 163, 61],
+      "color": [
+        232,
+        163,
+        61
+      ],
       "diffusionFactor": 0.004,
       "exposure": "opaque",
       "carriesOxidant": true,
-      "oxidantPermeable": true
+      "oxidantPermeable": true,
+      "conductivity": 0.0
     },
     {
       "id": "Si3N4",
       "name": "Nitride",
       "kind": "insulator",
-      "color": [50, 134, 103],
+      "color": [
+        50,
+        134,
+        103
+      ],
       "diffusionFactor": 0.004,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 0.0
     },
     {
       "id": "PR",
       "name": "PR",
       "kind": "resist",
-      "color": [190, 140, 214],
+      "color": [
+        190,
+        140,
+        214
+      ],
       "diffusionFactor": 0.01,
       "exposure": "resist",
-      "exposedForm": "PR_exposed"
+      "exposedForm": "PR_exposed",
+      "conductivity": 0.0
     },
     {
       "id": "PR_exposed",
       "name": "노광 PR",
       "kind": "resist",
-      "color": [118, 86, 164],
+      "color": [
+        118,
+        86,
+        164
+      ],
       "diffusionFactor": 0.01,
       "exposure": "transparent",
-      "unexposedForm": "PR"
+      "unexposedForm": "PR",
+      "conductivity": 0.0
     },
     {
       "id": "Metal",
       "name": "Metal",
       "kind": "metal",
-      "color": [164, 166, 173],
+      "color": [
+        164,
+        166,
+        173
+      ],
       "diffusionFactor": 0.01,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 10000.0
     },
     {
       "id": "MetalSi",
       "name": "MetalSi",
       "kind": "silicide",
-      "color": [212, 125, 151],
+      "color": [
+        212,
+        125,
+        151
+      ],
       "diffusionFactor": 0.2,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 2000.0
     },
     {
       "id": "polySi",
       "name": "폴리실리콘",
       "kind": "semiconductor",
-      "color": [79, 171, 77],
+      "color": [
+        79,
+        171,
+        77
+      ],
       "diffusionFactor": 1,
       "exposure": "opaque",
       "oxidizesTo": "SiO2",
-      "expansion": 2.17
+      "expansion": 2.17,
+      "dopedConduction": true,
+      "intrinsicSigma": 0.0001
     },
     {
       "id": "W",
       "name": "W",
       "kind": "metal",
-      "color": [124, 101, 80],
+      "color": [
+        124,
+        101,
+        80
+      ],
       "diffusionFactor": 0.01,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 10000.0
     },
     {
       "id": "TiN",
       "name": "TiN",
       "kind": "metal",
-      "color": [149, 134, 59],
+      "color": [
+        149,
+        134,
+        59
+      ],
       "diffusionFactor": 0.01,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 3000.0
     },
     {
       "id": "Ti",
       "name": "Ti",
       "kind": "metal",
-      "color": [104, 192, 202],
+      "color": [
+        104,
+        192,
+        202
+      ],
       "diffusionFactor": 0.01,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 5000.0
     },
     {
       "id": "TiSi2",
       "name": "TiSi2",
       "kind": "silicide",
-      "color": [113, 61, 97],
+      "color": [
+        113,
+        61,
+        97
+      ],
       "diffusionFactor": 0.2,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 2000.0
     },
     {
       "id": "Co",
       "name": "Co",
       "kind": "metal",
-      "color": [59, 59, 186],
+      "color": [
+        59,
+        59,
+        186
+      ],
       "diffusionFactor": 0.01,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 10000.0
     },
     {
       "id": "CoSi2",
       "name": "CoSi2",
       "kind": "silicide",
-      "color": [143, 50, 53],
+      "color": [
+        143,
+        50,
+        53
+      ],
       "diffusionFactor": 0.2,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 2500.0
     },
     {
       "id": "Al",
       "name": "Al",
       "kind": "metal",
-      "color": [228, 232, 238],
+      "color": [
+        228,
+        232,
+        238
+      ],
       "diffusionFactor": 0.01,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 20000.0
     },
     {
       "id": "Cu",
       "name": "Cu",
       "kind": "metal",
-      "color": [204, 102, 50],
+      "color": [
+        204,
+        102,
+        50
+      ],
       "diffusionFactor": 0.01,
-      "exposure": "opaque"
+      "exposure": "opaque",
+      "conductivity": 30000.0
     },
     {
       "id": "aC",
       "name": "탄소 하드마스크",
       "kind": "insulator",
-      "color": [52, 54, 62],
+      "color": [
+        52,
+        54,
+        62
+      ],
       "diffusionFactor": 0.004,
       "exposure": "opaque",
-      "_note": "비정질 탄소(APF). 깊은 식각에서 PR 대신 버티고, 끝나면 산소 애싱으로 태워 없앤다"
+      "_note": "비정질 탄소(APF). 깊은 식각에서 PR 대신 버티고, 끝나면 산소 애싱으로 태워 없앤다",
+      "conductivity": 0.0
     },
     {
       "id": "SiON",
       "name": "SiON",
       "kind": "insulator",
-      "color": [211, 217, 161],
+      "color": [
+        211,
+        217,
+        161
+      ],
       "diffusionFactor": 0.004,
       "exposure": "opaque",
-      "_note": "산질화막. 하드마스크 겸 반사방지막"
+      "_note": "산질화막. 하드마스크 겸 반사방지막",
+      "conductivity": 0.0
     }
   ],
   "species": [
@@ -199,7 +296,11 @@
       "id": "B",
       "name": "붕소",
       "type": "acceptor",
-      "color": [206, 78, 58],
+      "color": [
+        206,
+        78,
+        58
+      ],
       "relD": 1.0,
       "segregation": 0.3,
       "D0": 0.76,
@@ -210,7 +311,11 @@
       "id": "P",
       "name": "인",
       "type": "donor",
-      "color": [58, 108, 214],
+      "color": [
+        58,
+        108,
+        214
+      ],
       "relD": 0.6,
       "segregation": 4.0,
       "D0": 3.85,
@@ -220,7 +325,11 @@
       "id": "As",
       "name": "비소",
       "type": "donor",
-      "color": [46, 176, 168],
+      "color": [
+        46,
+        176,
+        168
+      ],
       "relD": 0.18,
       "segregation": 10.0,
       "D0": 0.066,

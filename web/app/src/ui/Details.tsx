@@ -10,11 +10,12 @@
  */
 import { useState } from "react";
 import { Profile, Diagnostics, Probe } from "./Panels";
+import { Measure, type PaintMode, type SweepSetting } from "./Measure";
 import type { Library } from "../core/library";
 import type { Diagnostic } from "../core/education/diagnostics";
-import type { ViewData } from "./useSimulation";
+import type { Measurement, ViewData } from "./useSimulation";
 
-type Tab = "diag" | "doping" | "probe";
+type Tab = "diag" | "doping" | "probe" | "measure";
 
 export function Details(p: {
   view: ViewData;
@@ -27,6 +28,15 @@ export function Details(p: {
   donors: number[];
   acceptors: number[];
   nmPerVoxel: number;
+  /** 이 단계까지 놓인 전극들. 전극이 없으면 측정 탭이 그걸 짚어 준다. */
+  electrodes: { nodeId: string; name: string; volts: number; cells: number }[];
+  measurement: Measurement | null;
+  measuring: { index: number; total: number } | null;
+  sweep: SweepSetting;
+  setSweep: (s: SweepSetting) => void;
+  onMeasure: (req: { sweepId?: string; from?: number; to?: number; points?: number }) => void;
+  paint: PaintMode;
+  onPaint: (m: PaintMode) => void;
 }) {
   // 기본은 접힘. 3D가 주인공이니 세로를 내주고, 진단 배지가 접힌 채로도
   // 볼 이유가 있는지 알려 준다.
@@ -44,6 +54,9 @@ export function Details(p: {
     },
     { id: "doping", label: "도핑 그래프" },
     { id: "probe", label: "프로브" },
+    // 전극이 있으면 몇 개인지 배지로 알려 준다 — 레시피에 전극을 놓고도
+    // 잴 데가 있다는 걸 모르고 지나가는 것이 이 탭의 가장 큰 위험이다.
+    { id: "measure", label: "측정", badge: p.electrodes.length || undefined },
   ];
 
   return (
@@ -89,6 +102,21 @@ export function Details(p: {
       {tab === "probe" && (
         <div className="tabbody">
           <Probe view={p.view} lib={p.lib} x={p.probeX} y={p.sliceY} nmPerVoxel={p.nmPerVoxel} />
+        </div>
+      )}
+
+      {tab === "measure" && (
+        <div className="tabbody">
+          <Measure
+            electrodes={p.electrodes}
+            measurement={p.measurement}
+            measuring={p.measuring}
+            sweep={p.sweep}
+            setSweep={p.setSweep}
+            onRun={p.onMeasure}
+            paint={p.paint}
+            onPaint={p.onPaint}
+          />
         </div>
       )}
     </div>

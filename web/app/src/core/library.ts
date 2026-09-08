@@ -41,6 +41,12 @@ export interface MaterialDef {
   expansion?: number;
   exposedForm?: string;
   unexposedForm?: string;
+  /** 전도도 [임의 단위]. 절연체는 0, 금속은 크다. */
+  conductivity?: number;
+  /** 전도도를 net doping에서 얻는가 — 반도체만. */
+  dopedConduction?: boolean;
+  /** 도핑이 없을 때의 전도도. dopedConduction인 재질에만 쓴다. */
+  intrinsicSigma?: number;
 }
 
 export interface SpeciesDef {
@@ -165,6 +171,18 @@ export interface MaterialTable {
   unexposedForm: Int32Array;
   /** 레지스트인가 — PR 제거가 이 표를 본다. */
   isResist: Uint8Array;
+  /**
+   * 전기 전도도 [임의 단위]. 전류 계산에만 쓴다.
+   *
+   * 절대값이 아니라 **자릿수 차이**가 중요하다 — 금속과 도핑된 실리콘과 절연체가
+   * 몇 자리씩 벌어져야 전류가 갈 길을 고른다. 정성적 근사라 실제 단위와 맞추지
+   * 않는다.
+   */
+  conductivity: Float64Array;
+  /** 전도도를 net doping에서 얻는가 (반도체). */
+  dopedConduction: Uint8Array;
+  /** 도핑이 0일 때의 전도도 — 진성 실리콘은 절연체가 아니다. */
+  intrinsicSigma: Float64Array;
 }
 
 export interface SpeciesTable {
@@ -254,6 +272,9 @@ export function resolveMaterials(defs: MaterialDef[]): MaterialTable {
     exposedForm: new Int32Array(n).fill(-1),
     unexposedForm: new Int32Array(n).fill(-1),
     isResist: new Uint8Array(n),
+    conductivity: new Float64Array(n),
+    dopedConduction: new Uint8Array(n),
+    intrinsicSigma: new Float64Array(n),
   };
 
   defs.forEach((d, i) => {
@@ -269,6 +290,9 @@ export function resolveMaterials(defs: MaterialDef[]): MaterialTable {
     t.exposedForm[i] = ref(d.exposedForm, `${d.id}의 exposedForm`);
     t.unexposedForm[i] = ref(d.unexposedForm, `${d.id}의 unexposedForm`);
     t.isResist[i] = d.kind === "resist" ? 1 : 0;
+    t.conductivity[i] = d.conductivity ?? 0;
+    t.dopedConduction[i] = d.dopedConduction ? 1 : 0;
+    t.intrinsicSigma[i] = d.intrinsicSigma ?? 0;
   });
   return t;
 }

@@ -24,8 +24,82 @@ export function Legend(p: {
   voidCount: number;
   /** 도핑 보기 중인가. 그때는 화면에 재질 색이 하나도 안 나온다. */
   doping?: boolean;
+  /** 전압 보기 중인가. 범례가 전위 눈금으로 바뀐다. */
+  voltage?: { lo: number; hi: number };
+  /** 전류 보기 중인가. 값은 그 측정의 최대 |J| — 눈금의 기준이다. */
+  current?: { peak: number };
 }) {
   const items = [...p.present].filter((m) => m !== EMPTY).sort((a, b) => a - b);
+
+  /*
+   * 전압 보기에서도 재질 색은 하나도 안 나온다. 범례가 재질을 계속 보여 주면
+   * 화면에 없는 색의 이름표가 되는데, 그건 없는 것보다 나쁘다.
+   */
+  /*
+   * 전류 보기. 눈금에 숫자를 안 적는 이유가 있다 — |J|는 임의 단위라 값을
+   * 적어 봐야 읽을 수 없고, 이 그림에서 뜻이 있는 것은 **어디가 더 밝은가**
+   * 뿐이다. 그래서 "안 흐름 → 많이 흐름" 방향만 보여 준다.
+   */
+  if (p.current) {
+    /*
+     * **최대값을 반드시 같이 보여 준다.** 색은 그 측정의 최대 |J|에 대한
+     * 상대값이라, 이 숫자가 없으면 두 그림의 밝기를 견줄 수 없다. 게이트를
+     * 닫고 찍은 그림은 제 최대값이 세 자릿수 작은데도 화면에서는 오히려 더
+     * 밝게 보인다 — 적게 흐르는 전류를 밝게 늘려 보여 주기 때문이다.
+     */
+    const ramp: [string, string][] = [
+      ["rgb(16,18,30)", "전류가 없는 곳 — 절연체·공핍층·꺼진 채널"],
+      ["rgb(99,33,103)", ""],
+      ["rgb(216,92,60)", ""],
+      ["rgb(246,176,62)", ""],
+      ["rgb(255,246,214)", "가장 많이 흐르는 곳 — 배선과 열린 채널"],
+    ];
+    return (
+      <div className="legend">
+        <span className="chip dim" title="자릿수로 칠한다 — 로그 여섯 자릿수">안 흐름</span>
+        {ramp.map(([c, t], i) => (
+          <span key={i} className="chip swatch" title={t || "로그 여섯 자릿수"}>
+            <i style={{ background: c }} />
+          </span>
+        ))}
+        <span className="chip dim" title="자릿수로 칠한다 — 로그 여섯 자릿수">많이 흐름</span>
+        <span
+          className="chip"
+          title="이 측정의 최대 전류밀도. 색은 여기에 대한 상대값이라, 다른 측정과 밝기를 견주려면 이 숫자를 같이 봐야 합니다"
+        >
+          최대 {p.current.peak > 0 ? p.current.peak.toExponential(1) : "0"}
+        </span>
+      </div>
+    );
+  }
+
+  if (p.voltage) {
+    const { lo, hi } = p.voltage;
+    return (
+      <div className="legend">
+        <span className="chip" title="전극 중 가장 낮은 전위">
+          <i style={{ background: "rgb(58,122,224)" }} />
+          {lo.toFixed(2)} V
+        </span>
+        <span className="chip" title="두 전극 사이 — 여기서 전압이 떨어진다">
+          <i style={{ background: "rgb(130,130,138)" }} />
+          중간
+        </span>
+        <span className="chip" title="전극 중 가장 높은 전위">
+          <i style={{ background: "rgb(226,86,62)" }} />
+          {hi.toFixed(2)} V
+        </span>
+        <span className="chip" title="공핍된 곳 — 캐리어를 잃어 전류가 못 지나간다">
+          <i style={{ background: "rgb(34,45,64)" }} />
+          공핍
+        </span>
+        <span className="chip" title="절연체와 진공 — 전위가 정의되지 않는다">
+          <i style={{ background: "rgb(56,60,66)" }} />
+          안 통함
+        </span>
+      </div>
+    );
+  }
 
   /**
    * 도핑 보기에서는 모든 재질이 농도 색으로 덮이므로 재질 범례가 거짓이 된다.
