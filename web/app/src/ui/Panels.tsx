@@ -26,8 +26,8 @@ export function Legend(p: {
   doping?: boolean;
   /** 전압 보기 중인가. 범례가 전위 눈금으로 바뀐다. */
   voltage?: { lo: number; hi: number };
-  /** 전류 보기 중인가. 범례가 밝기 눈금으로 바뀐다. */
-  current?: boolean;
+  /** 전류 보기 중인가. 값은 그 측정의 최대 |J| — 눈금의 기준이다. */
+  current?: { peak: number };
 }) {
   const items = [...p.present].filter((m) => m !== EMPTY).sort((a, b) => a - b);
 
@@ -41,6 +41,12 @@ export function Legend(p: {
    * 뿐이다. 그래서 "안 흐름 → 많이 흐름" 방향만 보여 준다.
    */
   if (p.current) {
+    /*
+     * **최대값을 반드시 같이 보여 준다.** 색은 그 측정의 최대 |J|에 대한
+     * 상대값이라, 이 숫자가 없으면 두 그림의 밝기를 견줄 수 없다. 게이트를
+     * 닫고 찍은 그림은 제 최대값이 세 자릿수 작은데도 화면에서는 오히려 더
+     * 밝게 보인다 — 적게 흐르는 전류를 밝게 늘려 보여 주기 때문이다.
+     */
     const ramp: [string, string][] = [
       ["rgb(16,18,30)", "전류가 없는 곳 — 절연체·공핍층·꺼진 채널"],
       ["rgb(99,33,103)", ""],
@@ -57,6 +63,12 @@ export function Legend(p: {
           </span>
         ))}
         <span className="chip dim" title="자릿수로 칠한다 — 로그 여섯 자릿수">많이 흐름</span>
+        <span
+          className="chip"
+          title="이 측정의 최대 전류밀도. 색은 여기에 대한 상대값이라, 다른 측정과 밝기를 견주려면 이 숫자를 같이 봐야 합니다"
+        >
+          최대 {p.current.peak > 0 ? p.current.peak.toExponential(1) : "0"}
+        </span>
       </div>
     );
   }

@@ -73,6 +73,8 @@ export interface Measurement {
   vLo: number;
   vHi: number;
   depletionW: number;
+  /** 최대 전류밀도 — 전류 색칠의 눈금 기준. */
+  jPeak: number;
   converged: boolean;
   ms: number;
 }
@@ -202,7 +204,7 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
           setMeasuring(null);
           setMeasurement({
             step: m.step, electrodes: m.electrodes, points: m.points, sweepId: m.sweepId,
-            vLo: m.vLo, vHi: m.vHi, depletionW: m.depletionW,
+            vLo: m.vLo, vHi: m.vHi, depletionW: m.depletionW, jPeak: m.jPeak,
             converged: m.converged, ms: m.ms,
           });
           break;

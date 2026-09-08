@@ -165,6 +165,11 @@ export type FromWorker =
       vHi: number;
       /** 최대 공핍 반폭 [복셀]. */
       depletionW: number;
+      /**
+       * 이 측정의 최대 전류밀도. 전류 색칠의 눈금 기준이라 범례가 같이 보여 준다 —
+       * 색은 상대값이므로 이 숫자가 없으면 두 측정의 밝기를 견줄 수 없다.
+       */
+      jPeak: number;
       converged: boolean;
       ms: number;
     };

@@ -286,6 +286,7 @@ async function measure(req: MeasureRequest, token: number, v: ViewOptions) {
       vLo: lo,
       vHi: hi,
       depletionW: r.field.depletionW,
+      jPeak: r.jPeak,
       converged: r.points.every((p) => p.converged),
       ms: Math.round(performance.now() - t0),
     });

@@ -559,7 +559,7 @@ export function App() {
                   ? { lo: sim.measurement.vLo, hi: sim.measurement.vHi }
                   : undefined
               }
-              current={current && !!sim.measurement}
+              current={current && sim.measurement ? { peak: sim.measurement.jPeak } : undefined}
               present={present}
               hidden={hidden}
               voidCount={voidCount}
