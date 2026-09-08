@@ -514,10 +514,17 @@ function visibility(mat,cells,nray,len,rate,coverage,exponent,phi){
     let esc=0;
     for(let r=0;r<dirs.length;r++){
       const d=dirs[r];let px=x0+.5,py=y0+.5,pz=z0+.5,ok=true;
+      // 옆으로 나간 광선은 되비친다 — 격자는 무한한 웨이퍼를 보는 창이라
+      // 그쪽에 있는 것은 진공이 아니라 더 이어지는 구조다. 탈출로 세면 격자
+      // 옆면에 붙은 칸만 빨리 깎인다. TS 코어의 visibility와 같이 고쳤다.
+      let dx=d[0],dy=d[1];
       for(let t=0;t<len;t++){
-        px+=d[0];py+=d[1];pz+=d[2];
-        if(pz>=NZ||px<0||px>=NX||py<0||py>=NY)break;
+        px+=dx;py+=dy;pz+=d[2];
+        if(pz>=NZ)break;
         if(pz<0){ok=false;break;}
+        if(px<0){px=-px;dx=-dx;} else if(px>=NX){px=2*NX-px;dx=-dx;}
+        if(py<0){py=-py;dy=-dy;} else if(py>=NY){py=2*NY-py;dy=-dy;}
+        if(px<0||px>=NX||py<0||py>=NY)break;
         if(mat[(px|0)+NX*((py|0)+NY*(pz|0))]!==EMPTY){ok=false;break;}
       }
       if(!ok)continue;

@@ -156,6 +156,48 @@ describe("전류 — 하나의 규칙에서 세 소자가 나온다", () => {
     expect(electrodeCells(s, mat, bare, "metal").length).toBe(4);
   });
 
+  it("문턱을 넘어서도 게이트를 올리면 더 흐른다", () => {
+    /*
+     * 반전층 전도도에 상한이 있으면 문턱을 조금 넘어선 순간부터 그림이
+     * 평평해진다. 실제로 그랬다 — 0→10V 스윕에서 3.3V 위가 정확히 1.00배,
+     * 완전한 수평선이었다. 실제 소자는 드레인을 낮게 고정한 채 게이트를
+     * 올리면 깊은 선형 영역이라 계속 오른다.
+     *
+     * 완전히 비례하지는 않는다. 채널이 충분히 열리면 소스/드레인의 직렬 저항이
+     * 제한하기 때문인데, 그것도 실제 소자에 있는 일이다. 이 작은 시험 구조는
+     * 채널이 여섯 칸뿐이라 8V 위에서는 완전히 눌려 0.15% 내려가기까지 한다
+     * (예제만 한 크기에서는 10V까지 계속 오른다).
+     *
+     * 그래서 "끝까지 오른다"가 아니라 **상한이 없다**를 본다. 이 구조의 문턱은
+     * 1V이고 invSpan도 1V라, 상한이 있으면 **2V 위가 전부 같은 값**이다.
+     * 실측 곡선은 2V에서 2.02e-1, 6V에서 2.63e-1 — 30% 차이다. 그 위로는
+     * 직렬 저항이 눌러 8V 2.66e-1, 12V 2.71e-1로 완만해진다.
+     */
+    const s = createSim(28, 6, 14);
+    const mat = new Uint8Array(s.N);
+    const conc = fields(s);
+    const nd = DONOR(s), na = ACCEPTOR(s);
+    const top = 8;
+    box(s, mat, 0, 28, 0, 6, 2, top, MAT(s, "Si"), { field: conc[na], value: 0.02 });
+    box(s, mat, 2, 11, 0, 6, top - 2, top, MAT(s, "Si"), { field: conc[nd], value: 3.0 });
+    box(s, mat, 17, 26, 0, 6, top - 2, top, MAT(s, "Si"), { field: conc[nd], value: 3.0 });
+    box(s, mat, 10, 18, 0, 6, top, top + 1, MAT(s, "SiO2"));
+    box(s, mat, 10, 18, 0, 6, top + 1, top + 4, MAT(s, "W"));
+    box(s, mat, 2, 6, 0, 6, top, top + 3, MAT(s, "W"));
+    box(s, mat, 22, 26, 0, 6, top, top + 3, MAT(s, "W"));
+    const src = cellsOf(s, 2, 6, 0, 6, top, top + 3);
+    const drn = cellsOf(s, 22, 26, 0, 6, top, top + 3);
+    const gate = cellsOf(s, 10, 18, 0, 6, top + 1, top + 4);
+
+    const idAt = (vg: number) =>
+      Math.abs(terminalCurrent(s, run(s, mat, conc, [
+        { cells: src, volts: 0 }, { cells: drn, volts: 1 }, { cells: gate, volts: vg },
+      ]), drn));
+
+    const a = idAt(2), b = idAt(6);
+    expect(b).toBeGreaterThan(a * 1.15);
+  });
+
   it("전류밀도: 게이트를 열면 채널에 전류가 나타난다", () => {
     // 전위 그림으로는 이걸 못 본다 — 금속 패드는 전위가 평평하고, 절연체
     // 옆에서도 이웃 값이 그대로 이어져 보인다. σ와 ∇V를 곱해야 채널이 뜬다.

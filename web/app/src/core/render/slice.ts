@@ -175,6 +175,15 @@ export interface CurrentField {
   J: Float32Array;
   /** 격자 전체의 최대 |J|. 로그 눈금의 기준이다. */
   peak: number;
+  /**
+   * 각 칸의 전도도. **"못 지나가는 곳"과 "지나갈 수 있는데 안 흐르는 곳"을
+   * 가르는 데 쓴다.**
+   *
+   * 둘은 뜻이 전혀 다르다. 산화막은 어떤 전압을 걸어도 안 통하고, 꺼진 채널은
+   * 게이트를 올리면 통한다. 전위 보기는 이미 절연체를 회색으로 빼 두는데
+   * 전류 보기만 둘을 같은 검정으로 칠하고 있었다.
+   */
+  sigma?: Float32Array;
 }
 
 /**
@@ -197,7 +206,11 @@ const JRAMP: [number, number, number][] = [
   [255, 246, 214],
 ];
 
+/** 못 지나가는 곳. 전위 보기의 "안 통함"과 같은 회색을 쓴다 — 같은 뜻이므로. */
+const JBLOCK: [number, number, number] = [56, 60, 66];
+
 export function currentTint(f: CurrentField, i: number): [number, number, number] {
+  if (f.sigma && !(f.sigma[i] > 0)) return JBLOCK;
   const v = f.J[i];
   // 여섯 자릿수 아래는 "안 흐른다"로 본다. 그 아래를 살려 두면 수치 잡음이
   // 격자 전체에 희미하게 깔려 정작 채널이 안 보인다.

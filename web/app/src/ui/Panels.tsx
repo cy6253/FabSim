@@ -63,6 +63,10 @@ export function Legend(p: {
           </span>
         ))}
         <span className="chip dim" title="자릿수로 칠한다 — 로그 여섯 자릿수">많이 흐름</span>
+        <span className="chip" title="절연체와 진공 — 어떤 전압을 걸어도 안 통한다. 꺼진 채널(어두운 남색)과는 다르다">
+          <i style={{ background: "rgb(56,60,66)" }} />
+          안 통함
+        </span>
         <span
           className="chip"
           title="이 측정의 최대 전류밀도. 색은 여기에 대한 상대값이라, 다른 측정과 밝기를 견주려면 이 숫자를 같이 봐야 합니다"

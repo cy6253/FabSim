@@ -177,6 +177,46 @@ describe("edge", () => {
     }
   }, 900000);
 
+  it("격자 옆면이 안쪽과 똑같이 처리된다", () => {
+    /*
+     * 격자는 무한한 웨이퍼를 들여다보는 창이다. 옆면 바깥에 있는 것은 진공이
+     * 아니라 **더 이어지는 구조**이므로, y로 완전히 균일한 구조를 식각하거나
+     * 증착하면 모든 y 면이 똑같이 나와야 한다.
+     *
+     * 예전에는 안 그랬다. `visibility`가 옆으로 빠져나간 광선을 위로 탈출한
+     * 것과 같이 세어, 옆면에 붙은 칸만 탈출 경로가 공짜로 늘었다 — 남은 금속이
+     * 안쪽 8칸 대 경계 6칸이었다. 눈에는 잘 안 띄지만 값이 비쌌다: 전류 솔버의
+     * "y로 균일하면 한 장만 푼다"가 경계면 둘 때문에 안 걸려 단면 구조가 전부
+     * 느린 길로 빠졌다(실측 2200ms → 122ms).
+     */
+    const g: GridSpec = { nx: 40, ny: 24, nz: 32 };
+    const m = halfMask("half", g);
+    const r = run("y 균일 구조에 식각·증착", build("경계", g, [
+      { type: "substrate", params: { material: "Si", thickness: 14 } },
+      { type: "prCoat", params: { thickness: 5, planarization: 1 } },
+      { type: "expose", mask: "half" },
+      { type: "develop", params: { tone: "positive" } },
+      // 이방성을 낮춰 옆으로도 깎이게 한다 — 경계 효과가 있으면 여기서 난다.
+      { type: "etch", params: { etchant: "RIE_silicon", seconds: 14, anisotropy: 0.6 } },
+      { type: "strip" },
+      // 커버리지를 낮춘 증착도 광선을 쓴다. 같은 자리를 반대쪽에서 밟는다.
+      { type: "deposit", params: { material: "SiO2", thickness: 8, method: "sputter", coverage: -1 } },
+    ], [m]))!;
+
+    const mat = r.ex.materialOf(r.frames[r.frames.length - 1]);
+    const plane = (y: number) => {
+      const out: number[] = [];
+      for (let z = 0; z < g.nz; z++) for (let x = 0; x < g.nx; x++) out.push(mat[x + g.nx * (y + g.ny * z)]);
+      return out.join(",");
+    };
+    const inner = plane(1);
+    // 경계면 둘이 안쪽과 같아야 한다 — 예전에 어긋나던 바로 그 자리다.
+    expect(plane(0)).toBe(inner);
+    expect(plane(g.ny - 1)).toBe(inner);
+    // 안쪽끼리도 물론 같다.
+    expect(plane(g.ny >> 1)).toBe(inner);
+  }, 900000);
+
   it("전극 병리", () => {
     const g: GridSpec = { nx: 48, ny: 24, nz: 32 };
     const all = fullMask("all", g);

@@ -900,10 +900,23 @@ export class Executor {
           const pl = annealPlan(lib.sp, ox.temperature, num("seconds"), this.nmPerVoxel);
           opAnneal(s, mat, conc, pl.steps, pl.dt, pl.rel);
         }
-        // 이미 산화막이 있었으면 이번에 자란 양과 총 두께를 같이 보여 준다 —
-        // 두 번째 산화가 왜 느린지가 이 두 숫자 사이에 있다.
+        /*
+         * 이번에 자란 양을 앞에 놓고, 이미 있던 것은 **괄호 안에** 둔다.
+         *
+         * 예전에는 "두께 +1.45 → 6.45"라고 적었는데, 그 6.45가 "여기 산화막이
+         * 이만큼"으로 읽힌다. FinFET 레시피에서 실제로 그렇게 읽혀 정상 동작을
+         * 고장으로 오해하는 일이 있었다 — 게이트 산화막은 2복셀인데 6.45가
+         * 찍혔다. 그 값은 산화제가 계면까지 오면서 **지나온** 산화막이고,
+         * 거기에는 STI처럼 이 단계와 상관없는 것까지 들어 있다.
+         *
+         * 그러니 총합으로 보이면 안 된다. 대신 "왜 이만큼밖에 안 자랐는가"의
+         * 답으로 보여야 한다 — 지나온 것이 두꺼울수록 느리다(Deal-Grove).
+         */
         const grew = (r.x - r.x0).toFixed(2);
-        const th = r.x0 > 0 ? `두께 +${grew} → ${r.x.toFixed(2)}` : `두께 ${r.x.toFixed(2)}`;
+        const th =
+          r.x0 > 0
+            ? `이번 +${grew} (이미 있던 ${r.x0.toFixed(2)}을 지나서)`
+            : `두께 ${r.x.toFixed(2)}`;
         return `${th} · 소비 ${r.c.toLocaleString()} · 성장 ${r.g.toLocaleString()}`;
       }
       case "electrode": {

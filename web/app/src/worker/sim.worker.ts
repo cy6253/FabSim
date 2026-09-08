@@ -267,7 +267,7 @@ async function measure(req: MeasureRequest, token: number, v: ViewOptions) {
       solved = {
         signature: f.signature,
         field: { V: r.field.V, sigma: r.field.sigma, lo, hi, depletion: r.field.depletion },
-        current: { J: r.J, peak: r.jPeak },
+        current: { J: r.J, peak: r.jPeak, sigma: r.field.sigma },
       };
       // 방금 푼 것을 바로 보여 준다 — 전압 보기가 켜져 있으면 색이 갈린다.
       hold(req.leaf, r.step, frames);

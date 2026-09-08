@@ -64,9 +64,9 @@ export interface CurrentKnobs {
   oxRef: number;
   /** 이보다 두꺼운 절연체 너머는 아예 안 본다 [복셀]. */
   oxReach: number;
-  /** 완전히 반전된 표면 칸의 전도도. */
+  /** 과구동이 invSpan일 때 표면 칸이 얻는 전도도. 그 위로는 비례해서 커진다. */
   invSigma: number;
-  /** 완전 반전에 이르는 과구동 전압. */
+  /** invSigma에 이르는 과구동 전압 — 상한이 아니라 기울기의 눈금이다. */
   invSpan: number;
   /** 완전히 공핍된 실리콘이 남기는 전도도 비. */
   junctionOff: number;
@@ -192,7 +192,24 @@ function surfaceBoost(
         break;
       }
     }
-    if (best > 0) out[i] = k.invSigma * Math.min(1, best / k.invSpan);
+    /*
+     * 반전층 전도도는 과구동 전압에 **비례한다** — 상한이 없다.
+     *
+     * 예전에는 `Math.min(1, …)`으로 잘랐다. 프로토타입에서 σ를 묶어 두려고
+     * 넣은 것인데, 그 탓에 문턱을 invSpan(1V)만큼 넘어선 순간부터 게이트를
+     * 더 올려도 아무 일이 안 일어났다. 0→10V로 훑으면 3.3V 위가 **완전히
+     * 평평했다**(1.00배). 실제 소자는 드레인을 1V로 고정한 채 게이트를 올리면
+     * 깊은 선형 영역이라 계속 오른다.
+     *
+     * 물리도 이쪽이다: 반전 전하 Q ∝ Cox(Vg − Vt)이고 채널 전도도는 Q에
+     * 비례한다. invSpan은 이제 상한이 아니라 **기울기의 눈금**이다 —
+     * 과구동이 invSpan일 때 invSigma가 되고, 그 위로는 같은 비율로 이어진다.
+     *
+     * σ가 위로 열려도 괜찮은 이유: fillSigma의 metalRatio·sigmaFloor가
+     * 반도체 최대치에 맞춰 정규화하는데, boost는 그 최대치의 일부라 함께
+     * 커진다. 자릿수 범위가 넓어지지 않는다.
+     */
+    if (best > 0) out[i] = (k.invSigma * best) / k.invSpan;
   }
 
   // 반전층은 이웃한 n+ 영역까지 **닿아야** 한다. 접합 위 표면 칸은 이미 n형이라
