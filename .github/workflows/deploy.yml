@@ -121,6 +121,20 @@ jobs:
           name: dist
           path: dist
 
+      # 자기 자신을 덮어쓰지 않는지 먼저 본다.
+      #
+      # 배포 대상은 공개 저장소 cy6253/FabSim 이고 소스는 cy6253/FabSim-src 다.
+      # 이름을 아직 안 바꿨거나 되돌린 상태에서 이 잡이 돌면, 소스 저장소를
+      # 통째로 지우고 dist로 갈아치운다 — 이력으로 되살릴 수는 있지만 겪을
+      # 이유가 없는 일이다.
+      - name: 대상이 자기 자신이 아닌지
+        run: |
+          if [ "$GITHUB_REPOSITORY" = "cy6253/FabSim" ]; then
+            echo "이 저장소가 곧 배포 대상입니다 — 소스 저장소 이름을" >&2
+            echo "FabSim-src 로 바꾸고 공개 저장소를 따로 만드세요." >&2
+            exit 1
+          fi
+
       - name: 배포 키 준비
         env:
           KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
@@ -140,6 +154,13 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git clone --depth 1 git@github.com:cy6253/FabSim.git out
+
+          # 받아 온 것이 소스 저장소면 멈춘다. 위의 이름 검사를 지나쳐도
+          # (예: 소스 이름을 또 바꿨다면) 여기서 한 번 더 걸린다.
+          if [ -e out/web/app/package.json ] || [ -e out/docs/design-log ]; then
+            echo "대상 저장소에 소스가 들어 있습니다. 덮어쓰지 않고 멈춥니다." >&2
+            exit 1
+          fi
 
           # 옛 산출물을 지운다. .git과 README는 남긴다 — README는 이 저장소가
           # 무엇인지 사람에게 알려 주는 유일한 자리다.
