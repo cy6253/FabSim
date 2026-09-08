@@ -1,0 +1,408 @@
+{
+  "format": "fabsim3d-project",
+  "version": 1,
+  "name": "FinFET 공정 흐름 — 3면을 감싸는 게이트",
+  "simVersion": "0.3.0",
+  "grid": {
+    "nx": 192,
+    "ny": 120,
+    "nz": 100
+  },
+  "nmPerVoxel": 18,
+  "masks": [
+    {
+      "id": "fins",
+      "name": "핀",
+      "w": 192,
+      "h": 120,
+      "bits": "AAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAAAAAAAAD+fwAAAAD+fwAAAAD+fwAAAAAA"
+    },
+    {
+      "id": "gate",
+      "name": "게이트",
+      "w": 192,
+      "h": 120,
+      "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "substrate",
+      "params": {
+        "material": "Si",
+        "thickness": 55
+      }
+    },
+    {
+      "id": "n2",
+      "type": "deposit",
+      "params": {
+        "material": "Si3N4",
+        "thickness": 5,
+        "method": "LPCVD",
+        "coverage": 1
+      },
+      "note": "핀 하드마스크. 이 뒤의 실리콘 식각이 길어서 PR만으로는 못 버틴다"
+    },
+    {
+      "id": "n3",
+      "type": "prCoat",
+      "params": {
+        "thickness": 10,
+        "planarization": 1
+      }
+    },
+    {
+      "id": "n4",
+      "type": "expose",
+      "params": {
+        "dx": 0,
+        "dy": 0
+      },
+      "note": "세 줄 — 핀 폭과 간격(피치)이 여기서 정해진다"
+    },
+    {
+      "id": "n4_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "fins"
+      }
+    },
+    {
+      "id": "n5",
+      "type": "develop",
+      "params": {
+        "tone": "negative"
+      },
+      "note": "핀 위에 PR을 남겨야 한다 — negative. 트렌치 쪽이 뚫린다"
+    },
+    {
+      "id": "n6",
+      "type": "etch",
+      "params": {
+        "etchant": "RIE_nitride",
+        "seconds": 5,
+        "anisotropy": 0.85
+      },
+      "note": "트렌치 쪽 질화막만 걷어낸다. 핀 위 질화막이 다음 실리콘 식각을 버텨 준다"
+    },
+    {
+      "id": "n7",
+      "type": "strip",
+      "params": {}
+    },
+    {
+      "id": "n8",
+      "type": "etch",
+      "params": {
+        "etchant": "RIE_silicon",
+        "seconds": 34,
+        "anisotropy": 0.97
+      },
+      "note": "핀을 깎아 낸다. 남은 세 줄(질화막 캡을 인 실리콘)이 핀이고, 파인 자리가 다음 STI가 채울 트렌치다"
+    },
+    {
+      "id": "n9",
+      "type": "deposit",
+      "params": {
+        "material": "SiO2",
+        "thickness": 39,
+        "method": "PECVD",
+        "coverage": 1
+      },
+      "note": "STI. 트렌치를 채우고 핀 캡 위까지 덮는다"
+    },
+    {
+      "id": "n10",
+      "type": "cmp",
+      "params": {
+        "amount": 39,
+        "slurry": "slurry_oxide"
+      },
+      "note": "질화막 캡이 정지층 — 캡 위 산화막만 걷힌다"
+    },
+    {
+      "id": "n11",
+      "type": "etch",
+      "params": {
+        "etchant": "hot_phosphoric",
+        "seconds": 3,
+        "anisotropy": -1
+      },
+      "note": "질화막 캡을 벗긴다. 이제 핀 꼭대기와 STI 산화막 면이 같은 높이다"
+    },
+    {
+      "id": "n12",
+      "type": "etch",
+      "params": {
+        "etchant": "BOE",
+        "seconds": 6,
+        "anisotropy": 0
+      },
+      "note": "STI 리세스 — 이 레시피의 핵심. 마스크 없이 산화막을 통째로 깎아 핀 옆면을 드러낸다. BOE는 실리콘을 거의 안 먹으므로(선택비 1000:1) 핀은 그대로 남는다. 리세스 깊이가 게이트가 감쌀 핀 높이를 정한다"
+    },
+    {
+      "id": "n13",
+      "type": "oxidize",
+      "params": {
+        "condition": "dry1000",
+        "seconds": 225
+      },
+      "note": "게이트 산화막. 드러난 핀의 꼭대기와 양옆 — 3면에 함께 자란다"
+    },
+    {
+      "id": "n14",
+      "type": "deposit",
+      "params": {
+        "material": "polySi",
+        "thickness": 30,
+        "method": "LPCVD",
+        "coverage": 1
+      },
+      "note": "게이트 폴리. 컨포멀해야 핀 사이 좁은 틈까지 옆면을 따라 채워진다 — 평판 MOSFET의 위에서만 덮는 게이트와 다른 점이 여기다"
+    },
+    {
+      "id": "n15",
+      "type": "prCoat",
+      "params": {
+        "thickness": 10,
+        "planarization": 1
+      },
+      "note": "핀 때문에 표면이 울퉁불퉁해 평탄화 코팅이 필요하다"
+    },
+    {
+      "id": "n16",
+      "type": "expose",
+      "params": {
+        "dx": 0,
+        "dy": 0
+      },
+      "note": "핀과 수직으로 띠 하나 — 이 띠가 세 핀을 한 번에 가로지른다"
+    },
+    {
+      "id": "n16_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "gate"
+      }
+    },
+    {
+      "id": "n17",
+      "type": "develop",
+      "params": {
+        "tone": "negative"
+      },
+      "note": "게이트만 남겨야 하므로 negative"
+    },
+    {
+      "id": "n18",
+      "type": "etch",
+      "params": {
+        "etchant": "RIE_poly",
+        "seconds": 45,
+        "anisotropy": 0.95
+      },
+      "note": "게이트 산화막에서 멈춘다(선택비 100:1). 핀 옆면에 쌓인 몫까지 걷어내야 해 여유를 둔다"
+    },
+    {
+      "id": "n19",
+      "type": "strip",
+      "params": {}
+    },
+    {
+      "id": "n20",
+      "type": "etch",
+      "params": {
+        "etchant": "BOE",
+        "seconds": 4,
+        "anisotropy": -1
+      },
+      "note": "게이트 바깥의 노출된 게이트 산화막을 벗겨 소스/드레인 실리콘을 연다"
+    },
+    {
+      "id": "n21",
+      "type": "implant",
+      "params": {
+        "species": "As",
+        "rp": 6,
+        "drp": 1.6,
+        "dose": 2.5,
+        "dx": 0,
+        "dy": 0
+      },
+      "note": "마스크가 없다 — 게이트 폴리 자신이 마스크다. 채널 아래에는 이온이 못 들어간다"
+    },
+    {
+      "id": "n22",
+      "type": "anneal",
+      "params": {
+        "temperature": 950,
+        "seconds": 900
+      },
+      "note": "비소는 거의 안 퍼진다 — 얕은 접합이 그대로 남는다"
+    },
+    {
+      "id": "n23",
+      "type": "deposit",
+      "params": {
+        "material": "Ti",
+        "thickness": 5,
+        "method": "sputter",
+        "coverage": 0.6
+      },
+      "note": "핀 사이 좁은 틈까지 내려가야 하는 접촉 금속이라 일반 스퍼터(0.3)보다 스텝 커버리지를 올린 조건을 썼다"
+    },
+    {
+      "id": "n24",
+      "type": "silicide",
+      "params": {
+        "recipe": "TiSi2",
+        "thickness": 4
+      },
+      "note": "실리콘이 드러난 곳 — 핀의 소스/드레인 면과 게이트 폴리 위 — 에만 자기정렬로 생긴다"
+    },
+    {
+      "id": "n25",
+      "type": "etch",
+      "params": {
+        "etchant": "metal_strip",
+        "seconds": 5,
+        "anisotropy": -1
+      },
+      "note": "미반응 티타늄을 벗긴다"
+    }
+  ],
+  "edges": [
+    {
+      "from": "n1",
+      "to": "n2",
+      "port": "state"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "port": "state"
+    },
+    {
+      "from": "n3",
+      "to": "n4",
+      "port": "state"
+    },
+    {
+      "from": "n4_mask",
+      "to": "n4",
+      "port": "mask"
+    },
+    {
+      "from": "n4",
+      "to": "n5",
+      "port": "state"
+    },
+    {
+      "from": "n5",
+      "to": "n6",
+      "port": "state"
+    },
+    {
+      "from": "n6",
+      "to": "n7",
+      "port": "state"
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "port": "state"
+    },
+    {
+      "from": "n8",
+      "to": "n9",
+      "port": "state"
+    },
+    {
+      "from": "n9",
+      "to": "n10",
+      "port": "state"
+    },
+    {
+      "from": "n10",
+      "to": "n11",
+      "port": "state"
+    },
+    {
+      "from": "n11",
+      "to": "n12",
+      "port": "state"
+    },
+    {
+      "from": "n12",
+      "to": "n13",
+      "port": "state"
+    },
+    {
+      "from": "n13",
+      "to": "n14",
+      "port": "state"
+    },
+    {
+      "from": "n14",
+      "to": "n15",
+      "port": "state"
+    },
+    {
+      "from": "n15",
+      "to": "n16",
+      "port": "state"
+    },
+    {
+      "from": "n16_mask",
+      "to": "n16",
+      "port": "mask"
+    },
+    {
+      "from": "n16",
+      "to": "n17",
+      "port": "state"
+    },
+    {
+      "from": "n17",
+      "to": "n18",
+      "port": "state"
+    },
+    {
+      "from": "n18",
+      "to": "n19",
+      "port": "state"
+    },
+    {
+      "from": "n19",
+      "to": "n20",
+      "port": "state"
+    },
+    {
+      "from": "n20",
+      "to": "n21",
+      "port": "state"
+    },
+    {
+      "from": "n21",
+      "to": "n22",
+      "port": "state"
+    },
+    {
+      "from": "n22",
+      "to": "n23",
+      "port": "state"
+    },
+    {
+      "from": "n23",
+      "to": "n24",
+      "port": "state"
+    },
+    {
+      "from": "n24",
+      "to": "n25",
+      "port": "state"
+    }
+  ]
+}
