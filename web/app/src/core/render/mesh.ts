@@ -12,8 +12,8 @@
 import { EMPTY, MATCOL, VOIDCOL } from "../materials";
 import { blurField, surfaceNets } from "./surfaceNets";
 import {
-  dopingTint, mixDiff, netDoping, voltageTint, currentTint,
-  type CurrentField, type DopingField, type VoltageField,
+  dopingTint, mixDiff, mixFootprint, netDoping, voltageTint, currentTint,
+  type CurrentField, type DopingField, type Footprint, type VoltageField,
 } from "./slice";
 
 export interface Mesh {
@@ -78,6 +78,13 @@ export interface MeshOptions {
   current?: CurrentField;
   /** 변경분 하이라이트. 1 = 이번 단계가 더한 곳, 2 = 없앤 곳. */
   diff?: Uint8Array;
+  /**
+   * 이 단계가 겨누는 자리 — 마스크가 덮는 컬럼, 전극이면 잡은 칸.
+   *
+   * 변경분과 **같이** 켤 수 있다. 겨눴는데 아무 일도 안 일어난 자리를 보는
+   * 것이 요점이라, 둘을 갈라 놔야 그 차이가 눈에 든다.
+   */
+  footprint?: Footprint;
   /** 이 재질은 숨긴다 (재질별 토글). */
   hidden?: Set<number>;
   /**
@@ -171,6 +178,7 @@ export function buildMesh(mat: Uint8Array, o: MeshOptions): Mesh {
                 ? dopingTint(dope, i, peak)
                 : m === EMPTY ? VOIDCOL : MATCOL[m] ?? [200, 200, 200];
         if (o.diff) col = mixDiff(col, o.diff[i]);
+        if (o.footprint) col = mixFootprint(col, o.footprint, i, x, y, nx);
         if (!visible(x + 1, y, z)) emit(x, y, z, 0, col);
         if (!visible(x - 1, y, z)) emit(x, y, z, 1, col);
         if (!visible(x, y + 1, z)) emit(x, y, z, 2, col);
@@ -538,6 +546,7 @@ export function buildSmoothMesh(mat: Uint8Array, o: MeshOptions): Mesh {
               dopingTint(dope, vi, peak, netAt(sx, sy, sz))
             : m === EMPTY ? VOIDCOL : MATCOL[m] ?? [200, 200, 200];
     if (o.diff) c = mixDiff(c, o.diff[vi]);
+    if (o.footprint) c = mixFootprint(c, o.footprint, vi, vx, vy, nx);
     for (let v2 = 0; v2 < 3; v2++) {
       color[w + v2 * 3] = c[0] / 255;
       color[w + v2 * 3 + 1] = c[1] / 255;

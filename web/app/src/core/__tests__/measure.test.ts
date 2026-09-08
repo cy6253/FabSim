@@ -92,6 +92,42 @@ describe("측정 — 레시피에서 전극까지", () => {
     expect(noop.map((d) => d.step).filter((s) => electrodeSteps.has(s))).toEqual([]);
   }, 240000);
 
+  it("단계마다 어디를 겨누는지 돌려준다", () => {
+    /*
+     * 결과가 보이는 단계는 변경분 토글이 이미 말해 준다. 그걸로 안 되는 것이
+     * 둘이라 이 기능이 있다 — 마스크(디자이너를 열어야 보이고 3D와 안 이어진다)와
+     * 전극(구조를 하나도 안 바꿔서 변경분에 아무것도 안 뜬다).
+     *
+     * 마스크가 없는 단계에서는 **null이어야 한다.** maskFor는 연결이 없으면
+     * 전면 개방을 돌려주는데, 그걸 그대로 그리면 웨이퍼 전체가 칠해져 아무
+     * 뜻이 없는 표시가 된다.
+     */
+    const { p, ex, leaf } = openExample("mosfet_iv");
+    const frames = ex.run(leaf);
+    const chain = chainTo(p, leaf, indexGraph(p)).filter(
+      (n) => !NODE_SPEC_BY_TYPE[n.type]?.asset,
+    );
+
+    const kindOf = (i: number) => {
+      const fp = ex.footprintAt(leaf, i, ex.materialOf(frames[i]));
+      return fp?.kind ?? null;
+    };
+    const idx = (type: string) => chain.findIndex((n) => n.type === type);
+
+    // 전극 → 실제로 잡은 칸
+    const el = chain.findIndex((n) => n.type === "electrode");
+    expect(kindOf(el)).toBe("cells");
+    const cells = ex.footprintAt(leaf, el, ex.materialOf(frames[el]))!.cells!;
+    expect(cells.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+
+    // 노광 → 마스크가 덮는 컬럼
+    expect(kindOf(idx("expose"))).toBe("mask");
+
+    // 마스크가 없는 단계 → 아무것도 안 준다
+    expect(kindOf(idx("anneal"))).toBeNull();
+    expect(kindOf(idx("substrate"))).toBeNull();
+  }, 240000);
+
   it("전극 노드는 구조를 바꾸지 않는다", () => {
     const { ex, leaf } = openExample("mosfet_iv");
     const frames = ex.run(leaf);

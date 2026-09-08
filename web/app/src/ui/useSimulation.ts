@@ -32,6 +32,8 @@ export interface ViewData {
   diff?: Uint8Array;
   /** 이 단계까지 놓인 전극. 측정 탭이 이걸 보고 목록을 만든다. */
   electrodes: { nodeId: string; name: string; volts: number; cells: number }[];
+  /** 이 단계에 겹쳐 그릴 것이 있는가. 없으면 도구줄이 토글을 안 띄운다. */
+  footprint: null | "mask" | "cells";
 }
 
 /**
@@ -185,6 +187,7 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
             step: m.step, nx: m.nx, ny: m.ny, nz: m.nz,
             mat: m.mat, voids: m.voids, conc: m.conc, diff: m.diff,
             electrodes: m.electrodes,
+            footprint: m.footprint,
           });
           setBusy(false);
           break;

@@ -58,6 +58,13 @@ export interface ViewOptions {
    * 흐르는가**를 보여 준다. 채널이 열리고 닫히는 것은 이쪽에서만 보인다.
    */
   current: boolean;
+  /**
+   * 이 단계가 겨누는 자리를 겹쳐 그린다 — 마스크가 덮는 컬럼, 전극이면 잡은 칸.
+   *
+   * 변경분과 뜻이 다르다. 변경분은 "무엇을 바꿨나"이고 이것은 "어디를 겨눴나"라,
+   * 겨눴는데 아무 일도 안 일어난 자리가 둘의 차이로 드러난다.
+   */
+  footprint: boolean;
   showVoids: boolean;
   showDiff: boolean;
 }
@@ -121,6 +128,11 @@ export type FromWorker =
        * 컬럼을 한 번 훑는 일이라 단계당 몇 ms다.
        */
       electrodes: { nodeId: string; name: string; volts: number; cells: number }[];
+      /**
+       * 이 단계에 겹쳐 그릴 것이 있는가. 없으면 화면이 토글을 아예 안 띄운다 —
+       * 눌러도 아무 일이 없는 단추를 두는 것보다 없는 편이 낫다.
+       */
+      footprint: null | "mask" | "cells";
     }
   | {
       type: "meshData";

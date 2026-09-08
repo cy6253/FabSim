@@ -673,6 +673,46 @@ export class Executor {
   }
 
   /**
+   * 이 단계가 **어디에 작용하는가.**
+   *
+   * 결과가 보이는 단계는 변경분 토글이 이미 말해 준다 — 무엇이 늘고 줄고
+   * 바뀌었는지. 그런데 그걸로 안 되는 것이 둘 있다:
+   *
+   *  · **마스크.** 마스크를 보려면 디자이너를 열어야 하는데 거기서는 2D
+   *    비트맵이라 3D 구조와 이어지지 않는다. "게이트 마스크가 이 핀들 어디를
+   *    가로지르나"를 머릿속에서 겹쳐야 한다.
+   *  · **전극.** 구조를 하나도 안 바꾸므로 변경분에 아무것도 안 뜬다. 잡은
+   *    칸 수는 측정 탭이 말해 주지만 그게 어디인지는 어디에도 안 나온다.
+   *
+   * 전극이면 **실제로 잡은 칸**을 준다 — 마스크보다 정확하다. 마스크는 컬럼을
+   * 고를 뿐이고, 탐침이 그 컬럼에서 무엇에 닿았는지는 구조가 정한다.
+   */
+  footprintAt(
+    leafId: string,
+    step: number,
+    mat: Uint8Array,
+  ): { kind: "mask" | "cells"; mask?: Uint8Array; cells?: Uint8Array } | null {
+    const chain = chainTo(this.project, leafId, this.graph).filter(
+      (n) => !NODE_SPEC_BY_TYPE[n.type]?.asset,
+    );
+    const n = chain[Math.min(step, chain.length - 1)];
+    if (!n) return null;
+
+    if (n.type === "electrode") {
+      const reach = String(n.params.reach ?? "metal") as ElectrodeReach;
+      const cells = electrodeCells(this.sim, mat, this.maskFor(n), reach);
+      const flag = new Uint8Array(this.sim.N);
+      for (let t = 0; t < cells.length; t++) flag[cells[t]] = 1;
+      return { kind: "cells", cells: flag };
+    }
+
+    // 마스크 입력이 없는 노드는 보여 줄 것이 없다. `maskFor`는 연결이 없으면
+    // 전면 개방을 돌려주는데, 그걸 그리면 웨이퍼 전체가 칠해져 뜻이 없다.
+    if (!NODE_SPEC_BY_TYPE[n.type]?.wantsMask || !this.graph.maskOf[n.id]) return null;
+    return { kind: "mask", mask: this.maskFor(n) };
+  }
+
+  /**
    * 이 갈래에서 upTo 단계까지 놓인 전극들.
    *
    * 전극이 닿는 칸은 **그 단계의 구조**가 정한다 — 같은 노드라도 나중 단계에서

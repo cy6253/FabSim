@@ -167,6 +167,38 @@ export function voltageTint(f: VoltageField, i: number): [number, number, number
   return c;
 }
 
+/* ------------------------------------------------ 이 단계가 작용하는 자리 */
+
+/** 마스크가 덮는 컬럼, 또는 전극이 잡은 칸. 둘 중 하나만 온다. */
+export interface Footprint {
+  /** (nx × ny). 마스크가 덮는 컬럼. */
+  mask?: Uint8Array;
+  /** (N). 전극이 실제로 잡은 칸. */
+  cells?: Uint8Array;
+}
+
+/**
+ * 작용하는 자리에 밝은 청록을 섞는다.
+ *
+ * 변경분(초록·자홍)과 색을 겹치면 안 된다 — 둘은 같이 켤 수 있고 뜻이 다르다.
+ * 변경분은 "이 단계가 무엇을 바꿨나"이고 이것은 "이 단계가 **어디를 겨누나**"다.
+ * 마스크는 겨눴지만 아무 일도 안 일어난 자리까지 포함한다(정렬이 어긋났거나
+ * 아래가 이미 없어졌을 때) — 그 어긋남을 보는 것이 이 표시의 값어치다.
+ */
+const FOOTPRINT: [number, number, number] = [90, 240, 235];
+
+export function mixFootprint(
+  c: [number, number, number],
+  f: Footprint,
+  i: number,
+  x: number,
+  y: number,
+  nx: number,
+): [number, number, number] {
+  const on = f.cells ? f.cells[i] : f.mask ? f.mask[x + nx * y] : 0;
+  return on ? mix(c, FOOTPRINT, 0.5) : c;
+}
+
 /* ------------------------------------------------------------- 전류 보기 */
 
 /** 전류 보기가 필요로 하는 것. |J|와, 눈금을 정할 최대값. */

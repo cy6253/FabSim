@@ -66,6 +66,8 @@ let held: {
   voids: Uint8Array;
   diff?: Uint8Array;
   conc: Float32Array[];
+  /** 이 단계가 겨누는 자리. 메시가 겹쳐 그린다. */
+  footprint: { kind: "mask" | "cells"; mask?: Uint8Array; cells?: Uint8Array } | null;
 } | null = null;
 
 /** 이 갈래의 공정 노드 수 (마스크 노드 제외). */
@@ -93,6 +95,7 @@ function hold(leaf: string, step: number, frames: Frame[]): typeof held {
     // 변경분은 직전 프레임과 비교해서 낸다. 첫 단계는 비교 대상이 없다.
     diff: prev ? diffMask(executor.materialOf(prev), mat) : undefined,
     conc: f.conc,
+    footprint: executor.footprintAt(leaf, step, mat),
   };
   return held;
 }
@@ -127,6 +130,7 @@ function sendMesh(v: ViewOptions, token: number) {
     voltage: v.voltage && solved?.signature === held.signature ? solved.field : undefined,
     current: v.current && solved?.signature === held.signature ? solved.current : undefined,
     diff: v.showDiff ? held.diff : undefined,
+    footprint: v.footprint && held.footprint ? held.footprint : undefined,
   };
   const m = v.mode === "smooth" ? buildSmoothMesh(held.mat, opts) : buildMesh(held.mat, opts);
   post(
@@ -167,6 +171,7 @@ function sendViewData(token: number) {
       step: held.step,
       nx: g.nx, ny: g.ny, nz: g.nz,
       mat, voids, conc, diff, electrodes,
+      footprint: held.footprint?.kind ?? null,
     },
     // 전송해 복사를 피한다. Worker 쪽 원본은 held가 들고 있어 그대로 남는다.
     [mat.buffer, voids.buffer, ...conc.map((c) => c.buffer), ...(diff ? [diff.buffer] : [])],

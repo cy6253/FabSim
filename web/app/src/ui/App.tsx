@@ -93,6 +93,13 @@ export function App() {
   const [sweep, setSweep] = useState<SweepSetting>({ sweepId: "", from: 0, to: 3, points: 7, readId: "" });
   const [showVoids, setShowVoids] = useState(true);
   const [showDiff, setShowDiff] = useState(false);
+  /**
+   * 이 단계가 겨누는 자리를 겹쳐 볼까.
+   *
+   * 프로젝트에 저장하지 않는다 — 단계마다 있고 없고가 달라서, 저장해 두면
+   * 겹쳐 볼 것이 없는 단계에서 켜진 채로 남는다.
+   */
+  const [showFootprint, setShowFootprint] = useState(false);
   const [hidden, setHidden] = useState<Set<number>>(new Set());
   const [sliceY, setSliceY] = useState(-1);
   const [probeX, setProbeX] = useState(-1);
@@ -147,8 +154,9 @@ export function App() {
       current,
       showVoids,
       showDiff,
+      footprint: showFootprint,
     }),
-    [cut, cutAxis, smooth, mode, hidden, doping, voltage, current, showVoids, showDiff],
+    [cut, cutAxis, smooth, mode, hidden, doping, voltage, current, showVoids, showDiff, showFootprint],
   );
 
   const sim = useSimulation(project, viewOpts);
@@ -618,6 +626,23 @@ export function App() {
                   }}
                 />
                 전류
+              </label>
+            )}
+            {sim.view?.footprint && (
+              <label
+                className="toggle"
+                title={
+                  sim.view.footprint === "cells"
+                    ? "탐침이 실제로 잡은 칸을 청록으로 — 마스크가 아니라 구조가 정한 자리다"
+                    : "이 단계의 마스크가 덮는 컬럼을 청록으로. 변경분과 같이 켜면 겨눴는데 아무 일도 안 일어난 자리가 보인다"
+                }
+              >
+                <input
+                  type="checkbox"
+                  checked={showFootprint}
+                  onChange={(e) => setShowFootprint(e.target.checked)}
+                />
+                {sim.view.footprint === "cells" ? "탐침 자리" : "마스크"}
               </label>
             )}
             <label className="toggle" title="이번 단계가 더한 곳(초록)과 없앤 곳(자홍)">

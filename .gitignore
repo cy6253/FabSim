@@ -55,3 +55,4 @@ web/app/dev.log
 web/app/shots/
 web/app/shots-check/
 web/app/shots-warn/
+web/app/shots-fp/
