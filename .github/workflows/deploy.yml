@@ -1,0 +1,159 @@
+# FabSim3D — 테스트하고, 통과하면 빌드 결과를 공개 저장소로 밀어 배포한다.
+#
+# 순서가 중요하다: 테스트가 깨지면 배포하지 않는다. 교실에서 쓰는 링크가
+# 깨진 채로 올라가면 수업이 멈춘다.
+#
+# **저장소가 둘이다 (2026-09-08).** 소스를 감추면서 데모는 그대로 열어 두려고
+# 나눴다 — 무료 계정은 비공개 저장소의 GitHub Pages를 못 쓰기 때문이다.
+#
+#     cy6253/FabSim-src   비공개. 소스·설계 기록·파이썬 참조·이력이 전부 여기
+#     cy6253/FabSim       공개.  빌드 결과(dist)만. Pages가 여기서 서비스한다
+#
+# 주소는 그대로 https://cy6253.github.io/FabSim/ 다. 공개 쪽 저장소 이름이
+# FabSim이어야 그 주소가 나오므로 이름을 그렇게 잡았다.
+#
+# **인증은 배포 키다.** PAT를 쓰면 계정의 모든 저장소에 권한이 열리는데, 여기서
+# 필요한 것은 저장소 하나에 쓰는 것뿐이다. 배포 키는 딱 그만큼만 준다.
+#   · 공개 저장소 Settings → Deploy keys → 공개키 등록 (Allow write access 켤 것)
+#   · 이 저장소 Settings → Secrets → Actions → PAGES_DEPLOY_KEY 에 개인키
+#
+# 공개 저장소에는 **빌드 결과만** 올라간다. 소스도, 커밋 메시지도, 설계 기록도
+# 안 간다 — 커밋 메시지에 원본 커밋 해시만 남겨 어느 소스에서 나왔는지 추적한다.
+
+name: 검사와 배포
+
+on:
+  push:
+    branches: [main]
+  # 필요할 때 손으로도 돌린다
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 배포가 겹치면 나중 것만 살린다. 진행 중인 것은 끝까지 두고(중간에 끊으면
+# 공개 저장소가 어중간한 상태로 남는다) 대기 중인 것만 버린다.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: web/app
+
+jobs:
+  test:
+    name: 테스트
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/app/package-lock.json
+
+      - run: npm ci
+
+      - name: 타입 검사
+        run: npx tsc --noEmit -p tsconfig.json
+
+      - name: 코어 테스트
+        run: npm test
+
+      - name: 파이썬 참조 구현
+        working-directory: web/reference
+        run: |
+          python m2_litho.py
+          python m2_dope.py
+          python m2_thermal.py
+
+      - name: 골든 값이 참조와 맞는가
+        working-directory: web/reference
+        run: |
+          python golden_dump.py
+          git diff --exit-code golden.json \
+            || (echo "golden.json이 파이썬 참조와 어긋납니다. golden_dump.py를 돌려 커밋하세요." && exit 1)
+
+      - name: 빌드
+        run: npm run build
+
+      - name: 브라우저 스모크 (하위 경로에 올린 것처럼)
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/serve-dist.mjs dist 5200 FabSim &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:5200/FabSim/ > /dev/null && break
+            sleep 1
+          done
+          npm run smoke -- ./shots http://localhost:5200/FabSim/
+
+      - name: 좁은 화면 (폰·태블릿)
+        run: npm run smoke:narrow -- http://localhost:5200/FabSim/
+
+      - name: 스크린샷 남기기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: web/app/shots/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: web/app/dist
+          retention-days: 7
+
+  publish:
+    name: 배포
+    needs: test
+    runs-on: ubuntu-latest
+    # 손으로 돌릴 때도 배포까지 가려면 main이어야 한다. 다른 브랜치의 빌드가
+    # 공개 저장소를 덮어쓰면 사이트가 조용히 남의 것이 된다.
+    if: github.ref == 'refs/heads/main'
+    steps:
+      # 테스트 잡이 이미 빌드했다. 여기서 다시 빌드하면 같은 커밋에서 두 번
+      # 나온 결과가 서로 다를 여지가 생긴다 — 검사한 그 산출물을 그대로 민다.
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: 배포 키 준비
+        env:
+          KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "PAGES_DEPLOY_KEY 비밀값이 없습니다. README의 배포 설정을 보세요." >&2
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          printf '%s
+' "$KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: 공개 저장소로 밀기
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git clone --depth 1 git@github.com:cy6253/FabSim.git out
+
+          # 옛 산출물을 지운다. .git과 README는 남긴다 — README는 이 저장소가
+          # 무엇인지 사람에게 알려 주는 유일한 자리다.
+          find out -mindepth 1 -maxdepth 1             ! -name .git ! -name README.md -exec rm -rf {} +
+
+          cp -r dist/. out/
+          # Jekyll을 끈다. 켜져 있으면 밑줄로 시작하는 파일과 폴더를 빼고 올린다.
+          touch out/.nojekyll
+
+          cd out
+          git add -A
+          if git diff --cached --quiet; then
+            echo "바뀐 것이 없습니다 — 밀지 않습니다."
+            exit 0
+          fi
+          git commit -m "빌드 ${GITHUB_SHA:0:7}"             -m "cy6253/FabSim-src 의 ${GITHUB_SHA} 에서 나온 결과입니다. 소스는 그쪽에 있습니다."
+          git push
