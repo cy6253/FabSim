@@ -1,0 +1,173 @@
+{
+  "format": "fabsim3d-project",
+  "version": 1,
+  "name": "점검② pn 다이오드 — 정류",
+  "simVersion": "0.3.0",
+  "grid": {
+    "nx": 96,
+    "ny": 48,
+    "nz": 56
+  },
+  "nmPerVoxel": 32.14,
+  "masks": [
+    {
+      "id": "left",
+      "name": "왼쪽 절반",
+      "w": 96,
+      "h": 48,
+      "bits": "////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA////////AAAAAAAA"
+    },
+    {
+      "id": "anode",
+      "name": "애노드 탐침",
+      "w": 96,
+      "h": 48,
+      "bits": "AP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAAAP//BwAAAAAAAAAA"
+    },
+    {
+      "id": "cathode",
+      "name": "캐소드 탐침",
+      "w": 96,
+      "h": 48,
+      "bits": "AAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8AAAAAAAAAAADg//8A"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "substrate",
+      "params": {
+        "material": "Si",
+        "thickness": 25
+      }
+    },
+    {
+      "id": "n2",
+      "type": "implant",
+      "params": {
+        "species": "B",
+        "rp": 6,
+        "drp": 4,
+        "dose": 3,
+        "dx": 0,
+        "dy": 0
+      },
+      "note": "전면 p"
+    },
+    {
+      "id": "n3",
+      "type": "anneal",
+      "params": {
+        "temperature": 1000,
+        "seconds": 1800
+      }
+    },
+    {
+      "id": "n4",
+      "type": "implant",
+      "params": {
+        "species": "P",
+        "rp": 4,
+        "drp": 3,
+        "dose": 6,
+        "dx": 0,
+        "dy": 0
+      },
+      "note": "왼쪽만 뒤집어 n+"
+    },
+    {
+      "id": "n4_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "left"
+      }
+    },
+    {
+      "id": "n5",
+      "type": "anneal",
+      "params": {
+        "temperature": 950,
+        "seconds": 900
+      }
+    },
+    {
+      "id": "n6",
+      "type": "electrode",
+      "params": {
+        "name": "n쪽",
+        "volts": 0,
+        "reach": "surface"
+      }
+    },
+    {
+      "id": "n6_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "anode"
+      }
+    },
+    {
+      "id": "n7",
+      "type": "electrode",
+      "params": {
+        "name": "p쪽",
+        "volts": 1,
+        "reach": "surface"
+      }
+    },
+    {
+      "id": "n7_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "cathode"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n1",
+      "to": "n2",
+      "port": "state"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "port": "state"
+    },
+    {
+      "from": "n3",
+      "to": "n4",
+      "port": "state"
+    },
+    {
+      "from": "n4_mask",
+      "to": "n4",
+      "port": "mask"
+    },
+    {
+      "from": "n4",
+      "to": "n5",
+      "port": "state"
+    },
+    {
+      "from": "n5",
+      "to": "n6",
+      "port": "state"
+    },
+    {
+      "from": "n6_mask",
+      "to": "n6",
+      "port": "mask"
+    },
+    {
+      "from": "n6",
+      "to": "n7",
+      "port": "state"
+    },
+    {
+      "from": "n7_mask",
+      "to": "n7",
+      "port": "mask"
+    }
+  ]
+}

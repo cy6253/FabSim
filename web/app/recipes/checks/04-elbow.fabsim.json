@@ -1,0 +1,202 @@
+{
+  "format": "fabsim3d-project",
+  "version": 1,
+  "name": "점검④ ㄱ자 배선 — y로 무늬가 있다",
+  "simVersion": "0.3.0",
+  "grid": {
+    "nx": 72,
+    "ny": 72,
+    "nz": 40
+  },
+  "nmPerVoxel": 45,
+  "masks": [
+    {
+      "id": "wire",
+      "name": "ㄱ자 배선",
+      "w": 72,
+      "h": 72,
+      "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPj//////x8AAPj//////x8AAPj//////x8AAPj//////x8AAPj//////x8AAPj//////x8AAPj//////x8AAPj//////x8AAPj//////x8AAPj//////x8AAPj//////x8AAPj//////x8AAPj//////x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "id": "a",
+      "name": "왼쪽 끝",
+      "w": 72,
+      "h": 72,
+      "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAPgPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "id": "b",
+      "name": "아래 끝",
+      "w": 72,
+      "h": 72,
+      "bits": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAA/x8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "substrate",
+      "params": {
+        "material": "Si",
+        "thickness": 16
+      }
+    },
+    {
+      "id": "n2",
+      "type": "oxidize",
+      "params": {
+        "condition": "wet1000",
+        "seconds": 35
+      },
+      "note": "절연 밑깔개"
+    },
+    {
+      "id": "n3",
+      "type": "deposit",
+      "params": {
+        "material": "Al",
+        "thickness": 6,
+        "method": "sputter",
+        "coverage": 1
+      }
+    },
+    {
+      "id": "n4",
+      "type": "prCoat",
+      "params": {
+        "thickness": 7,
+        "planarization": 1
+      }
+    },
+    {
+      "id": "n5",
+      "type": "expose",
+      "params": {
+        "dx": 0,
+        "dy": 0
+      }
+    },
+    {
+      "id": "n5_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "wire"
+      }
+    },
+    {
+      "id": "n6",
+      "type": "develop",
+      "params": {
+        "tone": "negative"
+      }
+    },
+    {
+      "id": "n7",
+      "type": "etch",
+      "params": {
+        "etchant": "RIE_metal",
+        "seconds": 10,
+        "anisotropy": 0.92
+      }
+    },
+    {
+      "id": "n8",
+      "type": "strip",
+      "params": {}
+    },
+    {
+      "id": "n9",
+      "type": "electrode",
+      "params": {
+        "name": "가로 끝",
+        "volts": 0,
+        "reach": "surface"
+      }
+    },
+    {
+      "id": "n9_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "a"
+      }
+    },
+    {
+      "id": "n10",
+      "type": "electrode",
+      "params": {
+        "name": "세로 끝",
+        "volts": 1,
+        "reach": "surface"
+      }
+    },
+    {
+      "id": "n10_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "b"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n1",
+      "to": "n2",
+      "port": "state"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "port": "state"
+    },
+    {
+      "from": "n3",
+      "to": "n4",
+      "port": "state"
+    },
+    {
+      "from": "n4",
+      "to": "n5",
+      "port": "state"
+    },
+    {
+      "from": "n5_mask",
+      "to": "n5",
+      "port": "mask"
+    },
+    {
+      "from": "n5",
+      "to": "n6",
+      "port": "state"
+    },
+    {
+      "from": "n6",
+      "to": "n7",
+      "port": "state"
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "port": "state"
+    },
+    {
+      "from": "n8",
+      "to": "n9",
+      "port": "state"
+    },
+    {
+      "from": "n9_mask",
+      "to": "n9",
+      "port": "mask"
+    },
+    {
+      "from": "n9",
+      "to": "n10",
+      "port": "state"
+    },
+    {
+      "from": "n10_mask",
+      "to": "n10",
+      "port": "mask"
+    }
+  ]
+}

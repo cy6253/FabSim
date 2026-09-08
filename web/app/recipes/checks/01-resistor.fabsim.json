@@ -1,0 +1,220 @@
+{
+  "format": "fabsim3d-project",
+  "version": 1,
+  "name": "점검① 저항체 — 옴이어야 한다",
+  "simVersion": "0.3.0",
+  "grid": {
+    "nx": 96,
+    "ny": 48,
+    "nz": 56
+  },
+  "nmPerVoxel": 32.14,
+  "masks": [
+    {
+      "id": "pads",
+      "name": "패드",
+      "w": 96,
+      "h": 48,
+      "bits": "wP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8DwP8HAAAAAAAA4P8D"
+    },
+    {
+      "id": "padL",
+      "name": "왼쪽 패드",
+      "w": 96,
+      "h": 48,
+      "bits": "wP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAAwP8HAAAAAAAAAAAA"
+    },
+    {
+      "id": "padR",
+      "name": "오른쪽 패드",
+      "w": 96,
+      "h": 48,
+      "bits": "AAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8DAAAAAAAAAAAA4P8D"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "substrate",
+      "params": {
+        "material": "Si",
+        "thickness": 25
+      }
+    },
+    {
+      "id": "n2",
+      "type": "implant",
+      "params": {
+        "species": "P",
+        "rp": 4,
+        "drp": 3,
+        "dose": 3,
+        "dx": 0,
+        "dy": 0
+      },
+      "note": "균일 n형"
+    },
+    {
+      "id": "n3",
+      "type": "anneal",
+      "params": {
+        "temperature": 1000,
+        "seconds": 1800
+      }
+    },
+    {
+      "id": "n4",
+      "type": "deposit",
+      "params": {
+        "material": "W",
+        "thickness": 5,
+        "method": "sputter",
+        "coverage": 1
+      }
+    },
+    {
+      "id": "n5",
+      "type": "prCoat",
+      "params": {
+        "thickness": 7,
+        "planarization": 1
+      }
+    },
+    {
+      "id": "n6",
+      "type": "expose",
+      "params": {
+        "dx": 0,
+        "dy": 0
+      }
+    },
+    {
+      "id": "n6_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "pads"
+      }
+    },
+    {
+      "id": "n7",
+      "type": "develop",
+      "params": {
+        "tone": "negative"
+      },
+      "note": "패드만 남긴다"
+    },
+    {
+      "id": "n8",
+      "type": "etch",
+      "params": {
+        "etchant": "RIE_metal",
+        "seconds": 9,
+        "anisotropy": 0.9
+      }
+    },
+    {
+      "id": "n9",
+      "type": "strip",
+      "params": {}
+    },
+    {
+      "id": "n10",
+      "type": "electrode",
+      "params": {
+        "name": "왼쪽",
+        "volts": 0,
+        "reach": "metal"
+      }
+    },
+    {
+      "id": "n10_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "padL"
+      }
+    },
+    {
+      "id": "n11",
+      "type": "electrode",
+      "params": {
+        "name": "오른쪽",
+        "volts": 1,
+        "reach": "metal"
+      }
+    },
+    {
+      "id": "n11_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "padR"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n1",
+      "to": "n2",
+      "port": "state"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "port": "state"
+    },
+    {
+      "from": "n3",
+      "to": "n4",
+      "port": "state"
+    },
+    {
+      "from": "n4",
+      "to": "n5",
+      "port": "state"
+    },
+    {
+      "from": "n5",
+      "to": "n6",
+      "port": "state"
+    },
+    {
+      "from": "n6_mask",
+      "to": "n6",
+      "port": "mask"
+    },
+    {
+      "from": "n6",
+      "to": "n7",
+      "port": "state"
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "port": "state"
+    },
+    {
+      "from": "n8",
+      "to": "n9",
+      "port": "state"
+    },
+    {
+      "from": "n9",
+      "to": "n10",
+      "port": "state"
+    },
+    {
+      "from": "n10_mask",
+      "to": "n10",
+      "port": "mask"
+    },
+    {
+      "from": "n10",
+      "to": "n11",
+      "port": "state"
+    },
+    {
+      "from": "n11_mask",
+      "to": "n11",
+      "port": "mask"
+    }
+  ]
+}

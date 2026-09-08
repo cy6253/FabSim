@@ -1,0 +1,181 @@
+{
+  "format": "fabsim3d-project",
+  "version": 1,
+  "name": "점검⑤ 깊은 트렌치 채우고 평탄화",
+  "simVersion": "0.3.0",
+  "grid": {
+    "nx": 96,
+    "ny": 48,
+    "nz": 88
+  },
+  "nmPerVoxel": 20.45,
+  "masks": [
+    {
+      "id": "t",
+      "name": "트렌치",
+      "w": 96,
+      "h": 48,
+      "bits": "APz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8AAPz/fwAAAAD+/z8A"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "substrate",
+      "params": {
+        "material": "Si",
+        "thickness": 48
+      }
+    },
+    {
+      "id": "n2",
+      "type": "deposit",
+      "params": {
+        "material": "Si3N4",
+        "thickness": 6,
+        "method": "LPCVD",
+        "coverage": 1
+      }
+    },
+    {
+      "id": "n3",
+      "type": "prCoat",
+      "params": {
+        "thickness": 11,
+        "planarization": 1
+      }
+    },
+    {
+      "id": "n4",
+      "type": "expose",
+      "params": {
+        "dx": 0,
+        "dy": 0
+      }
+    },
+    {
+      "id": "n4_mask",
+      "type": "mask",
+      "params": {
+        "maskId": "t"
+      }
+    },
+    {
+      "id": "n5",
+      "type": "develop",
+      "params": {
+        "tone": "positive"
+      }
+    },
+    {
+      "id": "n6",
+      "type": "etch",
+      "params": {
+        "etchant": "RIE_nitride",
+        "seconds": 11,
+        "anisotropy": 0.9
+      }
+    },
+    {
+      "id": "n7",
+      "type": "strip",
+      "params": {}
+    },
+    {
+      "id": "n8",
+      "type": "etch",
+      "params": {
+        "etchant": "RIE_silicon",
+        "seconds": 33,
+        "anisotropy": 0.96
+      },
+      "note": "깊게 판다"
+    },
+    {
+      "id": "n9",
+      "type": "deposit",
+      "params": {
+        "material": "SiO2",
+        "thickness": 26,
+        "method": "PECVD",
+        "coverage": -1
+      },
+      "note": "커버리지가 낮아 보이드가 생길 것"
+    },
+    {
+      "id": "n10",
+      "type": "cmp",
+      "params": {
+        "amount": 30,
+        "slurry": "slurry_oxide"
+      },
+      "note": "질화막이 정지층"
+    },
+    {
+      "id": "n11",
+      "type": "etch",
+      "params": {
+        "etchant": "hot_phosphoric",
+        "seconds": 6,
+        "anisotropy": -1
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "n1",
+      "to": "n2",
+      "port": "state"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "port": "state"
+    },
+    {
+      "from": "n3",
+      "to": "n4",
+      "port": "state"
+    },
+    {
+      "from": "n4_mask",
+      "to": "n4",
+      "port": "mask"
+    },
+    {
+      "from": "n4",
+      "to": "n5",
+      "port": "state"
+    },
+    {
+      "from": "n5",
+      "to": "n6",
+      "port": "state"
+    },
+    {
+      "from": "n6",
+      "to": "n7",
+      "port": "state"
+    },
+    {
+      "from": "n7",
+      "to": "n8",
+      "port": "state"
+    },
+    {
+      "from": "n8",
+      "to": "n9",
+      "port": "state"
+    },
+    {
+      "from": "n9",
+      "to": "n10",
+      "port": "state"
+    },
+    {
+      "from": "n10",
+      "to": "n11",
+      "port": "state"
+    }
+  ]
+}
