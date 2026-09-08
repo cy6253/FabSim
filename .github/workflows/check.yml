@@ -1,0 +1,109 @@
+# FabSim3D — 테스트하고, 통과하면 빌드까지 확인한다.
+#
+# 순서가 중요하다: 테스트가 깨지면 빌드도 배포도 없다. 교실에서 쓰는 링크가
+# 깨진 채로 올라가면 수업이 멈춘다.
+#
+# **배포는 여기서 안 한다 (2026-09-08).** 저장소를 비공개로 돌리면서 GitHub
+# Pages를 놓았다 — 무료 계정은 비공개 저장소의 Pages를 못 쓴다. 지금은
+# Cloudflare Pages가 저장소를 직접 물고 빌드해서 서비스한다. 거기 설정은
+# 저장소 파일이 아니라 Cloudflare 대시보드에 있으므로 여기에 적어 둔다:
+#
+#     Root directory   web/app
+#     Build command    npm run build
+#     Output directory  dist
+#     Node version     24
+#
+# vite의 `base: "./"` 덕분에 도메인 뿌리든 하위 경로든 그대로 돈다 — 호스팅을
+# 옮겨도 빌드는 손댈 것이 없다.
+#
+# 그래서 이 워크플로가 남아서 하는 일은 **문지기**다. 테스트·스모크가 깨진
+# 커밋이 main에 들어가면 여기서 붉게 뜬다. Cloudflare는 그것과 무관하게 빌드
+# 하므로, 이 검사가 실패하면 사람이 보고 되돌려야 한다.
+
+name: 검사
+
+on:
+  push:
+    branches: [main]
+  # 필요할 때 손으로도 돌린다
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 같은 브랜치에 연달아 밀면 마지막 것만 본다. 배포가 아니라 검사이므로
+# 진행 중인 것을 버려도 남는 것이 없다.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: web/app
+
+jobs:
+  test:
+    name: 테스트
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/app/package-lock.json
+
+      - run: npm ci
+
+      - name: 타입 검사
+        run: npx tsc --noEmit -p tsconfig.json
+
+      - name: 코어 테스트
+        run: npm test
+
+      - name: 파이썬 참조 구현
+        working-directory: web/reference
+        run: |
+          python m2_litho.py
+          python m2_dope.py
+          python m2_thermal.py
+
+      - name: 골든 값이 참조와 맞는가
+        working-directory: web/reference
+        run: |
+          python golden_dump.py
+          git diff --exit-code golden.json \
+            || (echo "golden.json이 파이썬 참조와 어긋납니다. golden_dump.py를 돌려 커밋하세요." && exit 1)
+
+      - name: 빌드
+        run: npm run build
+
+      - name: 브라우저 스모크 (하위 경로에 올린 것처럼)
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/serve-dist.mjs dist 5200 FabSim &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:5200/FabSim/ > /dev/null && break
+            sleep 1
+          done
+          npm run smoke -- ./shots http://localhost:5200/FabSim/
+
+      - name: 좁은 화면 (폰·태블릿)
+        run: npm run smoke:narrow -- http://localhost:5200/FabSim/
+
+      - name: 스크린샷 남기기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: web/app/shots/
+          if-no-files-found: ignore
+
+      # 빌드 결과는 남겨 둔다. 배포는 Cloudflare가 하지만, 어떤 커밋에서 무엇이
+      # 나왔는지 확인해야 할 때 여기서 받아 볼 수 있다.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: web/app/dist
+          retention-days: 7
