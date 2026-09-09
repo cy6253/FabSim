@@ -9,7 +9,7 @@
  *  ② 두 갈래가 정말 다른 답을 내는가 (안 그러면 비교할 것이 없다)
  *  ③ 두 번째 갈래가 **정말 싼가** — 공통 앞부분을 다시 안 도는가
  */
-import { describe, it } from "vitest";
+import { describe, it, expect } from "vitest";
 import { Executor } from "../runner/executor";
 import { newProject, validateProject } from "../project/serialize";
 import { defaultParams } from "../project/nodes";
@@ -86,6 +86,7 @@ describe("갈래", () => {
     const g = indexGraph(p);
     const lv = leaves(p, g);
     console.log(`뿌리 ${roots(p, g).length}개 · 잎 ${lv.length}개`);
+    expect(roots(p, g).length).toBe(1); // 한 뿌리에서 갈라진 것이어야 한다
     for (const l of lv) {
       const chain = chainTo(p, l, g);
       console.log(`  잎 ${l}: ${chain.length}단계 (${chain.map((n) => n.id).join("→")})`);
@@ -100,11 +101,17 @@ describe("갈래", () => {
       console.log(`  ${l} 실행 ${Date.now() - t0}ms`);
     }
 
+    expect(lv.length).toBe(2);
     const [A, B] = lv;
     const same = prints[A].map((h, i) => h === prints[B][i]);
     const firstDiff = same.indexOf(false);
     console.log(`공통 앞부분 ${common}단계 · 지문이 갈라지는 첫 자리 ${firstDiff}`);
-    console.log(`끝 지문 같은가: ${prints[A].at(-1) === prints[B].at(-1)}`);
+
+    // 공통 앞부분은 글자 하나까지 같아야 한다 — 안 같으면 "나눠 쓴다"는 말이 거짓이다.
+    expect(prints[A].slice(0, common)).toEqual(prints[B].slice(0, common));
+    // 그리고 갈라진 뒤에는 정말 달라야 한다. 안 그러면 비교할 것이 없다.
+    expect(firstDiff).toBe(common);
+    expect(prints[A].at(-1)).not.toBe(prints[B].at(-1));
   }, 900000);
 
   it("두 번째 갈래가 정말 싼가 — 공통 앞부분을 다시 안 도는가", () => {
@@ -133,5 +140,12 @@ describe("갈래", () => {
     console.log(`B 이어서(캐시)     ${costBShared}ms`);
     console.log(`B 처음부터        ${costBFresh}ms`);
     console.log(`아낀 비율          ${(100 * (1 - costBShared / Math.max(1, costBFresh))).toFixed(0)}%`);
+
+    /*
+     * 시간으로 단언하면 느린 기계에서 헛되이 빨개진다. 그래서 느슨하게만
+     * 잡는다 — 절반 밑이면 "공통 앞부분을 다시 안 돈다"는 주장이 성립한다.
+     * 실측은 64% 절약이라 여유가 넉넉하다.
+     */
+    expect(costBShared).toBeLessThan(costBFresh * 0.5 + 50);
   }, 900000);
 });

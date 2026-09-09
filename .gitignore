@@ -50,9 +50,8 @@ web/app/shots/
 # app build/test artifacts
 web/app/node_modules/
 web/app/dist/
-web/app/shots/
 web/app/dev.log
-web/app/shots/
-web/app/shots-check/
-web/app/shots-warn/
-web/app/shots-fp/
+# 화면 점검 스크립트가 뱉는 png. 스크립트마다 폴더를 따로 쓰므로 하나씩
+# 적었더니 새 스크립트를 만들 때마다 빠뜨렸다 — shots-cmp가 실제로 딸려
+# 들어갔다. 이름 규칙으로 한 번에 막는다.
+web/app/shots*/
