@@ -38,11 +38,15 @@ import { NumberEntry } from "./NumberEntry";
 import { exportSlicePNG, exportStepsCSV, exportViewPNG } from "./exports";
 import { MaskDesigner } from "./MaskDesigner";
 import { LibraryEditor } from "./LibraryEditor";
+import { Welcome } from "./Welcome";
+import { feedbackReady, openFeedback } from "./feedback";
 import { loadState, saveState } from "./persist";
 import { useUndoable } from "./useUndoable";
 import "./styles.css";
 
 const HINT_KEY = "fabsim3d.hint.dismissed";
+/* 안내 카드는 힌트줄과 따로 센다 — 힌트줄을 이미 끈 옛 사용자에게도 한 번은 보여야 한다. */
+const WELCOME_KEY = "fabsim3d.welcome.seen";
 
 /**
  * 자동 진행에서 한 단계를 보여 주는 시간.
@@ -121,8 +125,13 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [modal, setModal] = useState<null | "mask" | "library">(null);
   const [menu, setMenu] = useState(false);
+  /** 안내 카드가 예제를 걸어 놓았다는 표시. 아래 효과가 집어 간다. */
+  const autoPlay = useRef(false);
   const [restored, setRestored] = useState(false);
   const [hint, setHint] = useState(false);
+  const [welcome, setWelcome] = useState(false);
+  /** 한 번 하고 사라지는 알림. 힌트줄 자리를 같이 쓴다. */
+  const [notice, setNotice] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   /** 3D 화면을 PNG로 뜨는 함수. View3D가 여기 꽂아 준다. */
   const captureRef = useRef<(() => Promise<Blob | null>) | null>(null);
@@ -278,9 +287,12 @@ export function App() {
       }
       setRestored(true);
       try {
-        setHint(localStorage.getItem(HINT_KEY) !== "1");
+        const first = localStorage.getItem(WELCOME_KEY) !== "1";
+        setWelcome(first);
+        // 둘을 같이 띄우면 읽을 것이 두 겹이 된다. 카드를 닫은 뒤에 줄이 뜬다.
+        setHint(!first && localStorage.getItem(HINT_KEY) !== "1");
       } catch {
-        setHint(true);
+        setWelcome(true);
       }
     });
     return () => {
@@ -326,6 +338,19 @@ export function App() {
    * 화면이 다음 단계로 떠나 버리면 무엇을 바꿨는지 확인할 방법이 없다.
    */
   useEffect(() => { setPlaying(false); }, [project]);
+
+  /*
+   * 안내 카드에서 "예제 돌려 보기"를 누른 경우.
+   *
+   * 바로 setPlaying(true)를 하면 안 된다 — 위의 효과가 project가 바뀌었다고
+   * 곧바로 꺼 버린다. 그래서 표시만 남기고, project 교체가 끝난 뒤 여기서 켠다.
+   * 이 효과가 위 것보다 **뒤에** 선언돼 있어야 순서가 맞는다.
+   */
+  useEffect(() => {
+    if (!autoPlay.current) return;
+    autoPlay.current = false;
+    setPlaying(true);
+  }, [project]);
 
   /*
    * Ctrl+Z / Ctrl+Shift+Z.
@@ -406,6 +431,29 @@ export function App() {
     setMenu(false);
   };
 
+  /** 안내 카드를 닫는다. 예제를 돌려 달라고 했으면 걸어 두고 닫는다. */
+  const closeWelcome = (run: boolean) => {
+    setWelcome(false);
+    try {
+      localStorage.setItem(WELCOME_KEY, "1");
+      setHint(localStorage.getItem(HINT_KEY) !== "1");
+    } catch {
+      setHint(true);
+    }
+    if (run) {
+      openExample("trench");
+      sim.setStep(0);
+      autoPlay.current = true;
+    }
+  };
+
+  // 알림은 손대지 않아도 사라진다. 읽고 나면 자리만 차지한다.
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 9000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
   const dismissHint = () => {
     setHint(false);
     try {
@@ -413,6 +461,30 @@ export function App() {
     } catch {
       /* 저장 못 해도 그만 */
     }
+  };
+
+  /**
+   * 의견 창구.
+   *
+   * 사람이 쓰는 말만으로는 못 고친다. 보고 있던 단계·격자·브라우저는 여기서
+   * 붙이고, 레시피는 주소에 안 들어가므로 클립보드에 얹는다.
+   */
+  const sendFeedback = () => {
+    setMenu(false);
+    const node = sim.chain[sim.step];
+    void openFeedback(
+      {
+        project: project.name,
+        step: sim.step + 1,
+        steps: sim.chain.length,
+        label: node ? sim.meta[sim.step]?.label : undefined,
+        grid: project.grid,
+        error: sim.error?.message,
+      },
+      serializeProject({ ...project, view: currentView }),
+    ).then(({ copied }) => {
+      if (copied) setNotice("레시피를 복사해 뒀습니다 — 폼의 마지막 칸에 붙여 넣어 주세요");
+    });
   };
 
   return (
@@ -493,6 +565,13 @@ export function App() {
                 단계표 CSV 내보내기
               </button>
               <hr />
+              <button onClick={() => { setMenu(false); setWelcome(true); }}>처음 안내 다시 보기</button>
+              {/*
+                의견 창구가 안 붙어 있으면 단추를 아예 안 낸다. 눌러도 아무 일
+                없는 단추는 없는 것보다 나쁘다 — 보냈다고 생각하고 떠난다.
+              */}
+              {feedbackReady() && <button onClick={sendFeedback}>의견 보내기</button>}
+              <hr />
               {/* 다이 크기와 격자는 기판 단계에 있다. 웨이퍼의 성질이지 메뉴 설정이 아니다. */}
               <div className="menurow dim">
                 다이 크기·격자는 <b>기판</b> 단계에서 정합니다
@@ -509,7 +588,16 @@ export function App() {
         />
       </header>
 
-      {hint && (
+      {welcome && <Welcome onRun={() => closeWelcome(true)} onSkip={() => closeWelcome(false)} />}
+
+      {notice && (
+        <div className="hintbar">
+          {notice}
+          <button onClick={() => setNotice(null)}>닫기</button>
+        </div>
+      )}
+
+      {hint && !notice && (
         <div className="hintbar">
           왼쪽에서 <b>단계</b>를 고르고 오른쪽 <b>값</b>을 움직여 보세요. 결과는 바로 다시 계산됩니다.
           <button onClick={dismissHint}>알겠습니다</button>
@@ -533,6 +621,12 @@ export function App() {
           {sim.error.step !== undefined && (
             <button className="ghost tiny" onClick={() => goTo(sim.error!.step!)}>
               그 단계 보기
+            </button>
+          )}
+          {/* 오류를 본 그 순간이 의견을 받기 제일 좋은 때다. */}
+          {feedbackReady() && (
+            <button className="ghost tiny" onClick={sendFeedback}>
+              이 오류 알리기
             </button>
           )}
         </div>
