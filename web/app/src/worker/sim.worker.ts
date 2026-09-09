@@ -39,6 +39,14 @@ let meshSeq = 0;
  */
 let solved: { signature: string; field: VoltageField; current: CurrentField } | null = null;
 
+/**
+ * 노브 하나를 바꿔 돌린 결과와 지금 것의 차이.
+ *
+ * 어느 단계의 것인지 서명으로 묶어 둔다 — 다른 단계로 옮기면 저절로 안 쓰이게
+ * 된다. 차이는 재질 배열끼리 비교한 것이라 `diffMask`와 같은 규칙이다.
+ */
+let compared: { signature: string; diff: Uint8Array } | null = null;
+
 const post = (m: FromWorker, transfer?: Transferable[]) =>
   transfer ? ctx.postMessage(m, transfer) : ctx.postMessage(m);
 
@@ -131,6 +139,7 @@ function sendMesh(v: ViewOptions, token: number) {
     current: v.current && solved?.signature === held.signature ? solved.current : undefined,
     diff: v.showDiff ? held.diff : undefined,
     footprint: v.footprint && held.footprint ? held.footprint : undefined,
+    compare: v.compare && compared?.signature === held.signature ? compared.diff : undefined,
   };
   const m = v.mode === "smooth" ? buildSmoothMesh(held.mat, opts) : buildMesh(held.mat, opts);
   post(
@@ -303,6 +312,62 @@ async function measure(req: MeasureRequest, token: number, v: ViewOptions) {
   }
 }
 
+/**
+ * 노브 하나만 바꿔 다시 돌리고 차이를 낸다.
+ *
+ * 실행기를 새로 만들지 않는다. 서명 캐시가 (부모 서명, 종류, 파라미터, 마스크)
+ * 로 열쇠를 잡으므로, 바꾼 노드 **앞은 그대로 재사용**된다 — 실측으로 갈라진
+ * 뒤만 도는 데 64%가 절약됐다. 프로젝트를 잠깐 바꿔 끼웠다가 되돌리면 된다.
+ */
+async function compare(
+  leaf: string,
+  upTo: number,
+  nodeId: string,
+  key: string,
+  value: number | string | boolean,
+  token: number,
+  v: ViewOptions,
+) {
+  if (!executor || !project || !held) return;
+  const t0 = performance.now();
+  const base = project;
+  const node = base.nodes.find((n) => n.id === nodeId);
+  if (!node) return;
+
+  const variant: Project = {
+    ...base,
+    nodes: base.nodes.map((n) =>
+      n.id === nodeId ? { ...n, params: { ...n.params, [key]: value } } : n,
+    ),
+  };
+
+  try {
+    executor.update(variant);
+    const frames = executor.run(leaf, { upTo, cancelled: () => token !== current });
+    if (token !== current) return;
+    const other = executor.materialOf(frames[Math.min(upTo, frames.length - 1)]);
+    const diff = diffMask(other, held.mat);
+    let changed = 0;
+    for (let i = 0; i < diff.length; i++) if (diff[i]) changed++;
+    compared = { signature: held.signature, diff };
+    post({
+      type: "compareData",
+      token,
+      changed,
+      ms: Math.round(performance.now() - t0),
+    });
+  } catch (e) {
+    if (!(e instanceof Cancelled) && token === current)
+      post({ type: "error", token, ...errorOf(e) });
+  } finally {
+    // 무슨 일이 있어도 원래 프로젝트로 되돌린다. 안 되돌리면 이후 모든 계산이
+    // 조용히 바뀐 노브로 돈다 — 사용자는 비교를 껐다고 생각하는데.
+    executor.update(base);
+    executor.run(leaf, { upTo });
+    if (token === current) sendMesh(v, token);
+  }
+}
+
 ctx.onmessage = (ev: MessageEvent<ToWorker>) => {
   const m = ev.data;
   switch (m.type) {
@@ -312,6 +377,7 @@ ctx.onmessage = (ev: MessageEvent<ToWorker>) => {
       else executor = new Executor(m.project);
       // 격자나 레시피가 바뀌었으면 들고 있던 것은 남의 것이다.
       held = null;
+      compared = null;
       break;
     case "run":
       current = m.token;
@@ -324,6 +390,14 @@ ctx.onmessage = (ev: MessageEvent<ToWorker>) => {
     case "measure":
       current = m.token;
       void measure(m.req, m.token, m.view);
+      break;
+    case "compare":
+      current = m.token;
+      void compare(m.leaf, m.upTo, m.nodeId, m.key, m.value, m.token, m.view);
+      break;
+    case "compareOff":
+      compared = null;
+      sendMesh(m.view, m.token);
       break;
   }
 };

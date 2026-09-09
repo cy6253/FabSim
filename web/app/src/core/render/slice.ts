@@ -167,6 +167,27 @@ export function voltageTint(f: VoltageField, i: number): [number, number, number
   return c;
 }
 
+/* --------------------------------------------- 노브를 바꿨을 때의 차이 */
+
+/**
+ * 노브 하나를 바꿔 돌린 것과 지금 것의 차이.
+ *
+ * 값은 `diffMask`와 같은 규칙이다 — 1은 지금 것에만 있는 자리, 2는 바꾼 쪽에만
+ * 있는 자리. 변경분(단계 사이의 차이)과 색을 달리한다. 그쪽은 시간축의 차이고
+ * 이쪽은 **가능성의 차이**라, 같은 색이면 무엇을 보고 있는지 헷갈린다.
+ */
+const ONLY_NOW: [number, number, number] = [255, 214, 102];   // 지금 값에만 있다
+const ONLY_ALT: [number, number, number] = [122, 162, 255];   // 바꾼 값에만 있다
+
+export function mixCompare(
+  c: [number, number, number],
+  d: number,
+): [number, number, number] {
+  if (d === 1) return mix(c, ONLY_NOW, 0.6);
+  if (d === 2) return mix(c, ONLY_ALT, 0.6);
+  return c;
+}
+
 /* ------------------------------------------------ 이 단계가 작용하는 자리 */
 
 /** 마스크가 덮는 컬럼, 또는 전극이 잡은 칸. 둘 중 하나만 온다. */
