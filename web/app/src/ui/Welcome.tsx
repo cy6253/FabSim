@@ -35,13 +35,13 @@ export function Welcome(p: { onRun: () => void; onSkip: () => void }) {
 
         <div className="acts">
           <button className="primary" onClick={p.onRun}>
-            예제 돌려 보기 — 트렌치 증착
+            안내 따라 둘러보기
           </button>
           <button onClick={p.onSkip}>그냥 둘러보기</button>
         </div>
         <p className="dimline">
-          트렌치를 파고 산화막을 덮습니다. 덮는 방식이 나쁘면 안에 빈 구멍이 갇히는데,
-          그것이 왜 생기는지가 이 예제의 요점입니다. 일곱 단계가 십 초쯤 걸립니다.
+          트렌치 예제를 따라가며 어느 단추가 무엇을 하는지 아홉 대목으로 짚어 드립니다.
+          중간에 아무 때나 그만둘 수 있고, ⋯ 메뉴에서 다시 열립니다.
         </p>
       </div>
     </div>

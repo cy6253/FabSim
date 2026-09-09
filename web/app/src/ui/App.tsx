@@ -39,6 +39,8 @@ import { exportSlicePNG, exportStepsCSV, exportViewPNG } from "./exports";
 import { MaskDesigner } from "./MaskDesigner";
 import { LibraryEditor } from "./LibraryEditor";
 import { Welcome } from "./Welcome";
+import { Tour } from "./Tour";
+import { TOUR, TOUR_EXAMPLE } from "./tourStops";
 import { feedbackReady, openFeedback } from "./feedback";
 import { loadState, saveState } from "./persist";
 import { useUndoable } from "./useUndoable";
@@ -125,11 +127,11 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [modal, setModal] = useState<null | "mask" | "library">(null);
   const [menu, setMenu] = useState(false);
-  /** 안내 카드가 예제를 걸어 놓았다는 표시. 아래 효과가 집어 간다. */
-  const autoPlay = useRef(false);
   const [restored, setRestored] = useState(false);
   const [hint, setHint] = useState(false);
   const [welcome, setWelcome] = useState(false);
+  /** 둘러보기의 몇 번째 대목인가. null이면 안 하는 중. */
+  const [tour, setTour] = useState<number | null>(null);
   /** 한 번 하고 사라지는 알림. 힌트줄 자리를 같이 쓴다. */
   const [notice, setNotice] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -340,19 +342,6 @@ export function App() {
   useEffect(() => { setPlaying(false); }, [project]);
 
   /*
-   * 안내 카드에서 "예제 돌려 보기"를 누른 경우.
-   *
-   * 바로 setPlaying(true)를 하면 안 된다 — 위의 효과가 project가 바뀌었다고
-   * 곧바로 꺼 버린다. 그래서 표시만 남기고, project 교체가 끝난 뒤 여기서 켠다.
-   * 이 효과가 위 것보다 **뒤에** 선언돼 있어야 순서가 맞는다.
-   */
-  useEffect(() => {
-    if (!autoPlay.current) return;
-    autoPlay.current = false;
-    setPlaying(true);
-  }, [project]);
-
-  /*
    * Ctrl+Z / Ctrl+Shift+Z.
    *
    * 입력칸 안에서는 넘긴다 — 거기서는 브라우저가 글자를 되돌려 주는 것이 맞고,
@@ -440,11 +429,29 @@ export function App() {
     } catch {
       setHint(true);
     }
-    if (run) {
-      openExample("trench");
-      sim.setStep(0);
-      autoPlay.current = true;
-    }
+    if (run) startTour();
+  };
+
+  /**
+   * 둘러보기.
+   *
+   * 대목마다 "몇 단계째를 보고 있어야 하는가"가 붙어 있어, 넘길 때 화면도 같이
+   * 옮긴다. 설명은 트렌치 예제를 전제로 쓰여 있으므로 그 예제를 연다 —
+   * 예제 목록에서 고르는 것과 같은 일이고, 되돌리기(Ctrl+Z)가 받쳐 준다.
+   */
+  const startTour = () => {
+    setMenu(false);
+    setWelcome(false);
+    setPlaying(false);
+    openExample(TOUR_EXAMPLE);
+    sim.setStep(0);
+    setTour(0);
+  };
+
+  const tourAt = (i: number) => {
+    const s = TOUR[i];
+    if (s?.step !== undefined) sim.setStep(s.step);
+    setTour(i);
   };
 
   // 알림은 손대지 않아도 사라진다. 읽고 나면 자리만 차지한다.
@@ -565,6 +572,7 @@ export function App() {
                 단계표 CSV 내보내기
               </button>
               <hr />
+              <button onClick={startTour}>사용법 둘러보기</button>
               <button onClick={() => { setMenu(false); setWelcome(true); }}>처음 안내 다시 보기</button>
               {/*
                 의견 창구가 안 붙어 있으면 단추를 아예 안 낸다. 눌러도 아무 일
@@ -590,6 +598,8 @@ export function App() {
 
       {welcome && <Welcome onRun={() => closeWelcome(true)} onSkip={() => closeWelcome(false)} />}
 
+      {tour !== null && <Tour index={tour} onIndex={tourAt} onClose={() => setTour(null)} />}
+
       {notice && (
         <div className="hintbar">
           {notice}
@@ -597,7 +607,7 @@ export function App() {
         </div>
       )}
 
-      {hint && !notice && (
+      {hint && !notice && tour === null && (
         <div className="hintbar">
           왼쪽에서 <b>단계</b>를 고르고 오른쪽 <b>값</b>을 움직여 보세요. 결과는 바로 다시 계산됩니다.
           <button onClick={dismissHint}>알겠습니다</button>

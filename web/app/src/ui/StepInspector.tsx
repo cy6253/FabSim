@@ -124,7 +124,7 @@ export function StepInspector(p: {
           const pmax = resolveMax(prm, p.project.grid, p.lib, node.params);
           const shown = isAuto ? (prm.min + pmax) / 2 : Number(v);
           return (
-            <label key={prm.key} className="field">
+            <label key={prm.key} className="field" data-param={prm.key}>
               <span>
                 {prm.label}
                 {isAuto ? (
@@ -192,7 +192,7 @@ export function StepInspector(p: {
           if (prm.key === "maskId") return null; // 마스크는 위에서 다룬다
           const opts = optionsFor(prm, p.lib);
           return (
-            <label key={prm.key} className="field">
+            <label key={prm.key} className="field" data-param={prm.key}>
               <span>{prm.label}</span>
               <select value={String(v)} onChange={(e) => set(prm.key, e.target.value)}>
                 {opts.map((o) => (
@@ -205,7 +205,7 @@ export function StepInspector(p: {
         }
         if (prm.kind === "text") {
           return (
-            <label key={prm.key} className="field">
+            <label key={prm.key} className="field" data-param={prm.key}>
               <span>{prm.label}</span>
               <input
                 type="text"
@@ -218,7 +218,7 @@ export function StepInspector(p: {
           );
         }
         return (
-          <label key={prm.key} className="field row">
+          <label key={prm.key} className="field row" data-param={prm.key}>
             <input type="checkbox" checked={Boolean(v)} onChange={(e) => set(prm.key, e.target.checked)} />
             <span>{prm.label}</span>
           </label>
