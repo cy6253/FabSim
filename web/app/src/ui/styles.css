@@ -658,3 +658,7 @@ button.danger { background: #3a1f26; border-color: #5b2b35; color: #ffb3ba; padd
   background: var(--accent); border-color: var(--accent); color: #06121d; font-weight: 600;
 }
 .tourcard .primary:hover { filter: brightness(1.1); }
+
+/* 측정 탭의 전압 입력칸 — 표 안에 들어가므로 좁고 오른쪽 정렬이다. */
+.measure .voltbox { width: 66px; text-align: right; }
+.measure .els .toggle { justify-content: flex-end; gap: 4px; font-size: 12px; }

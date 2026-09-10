@@ -25,6 +25,15 @@ export interface SweepSetting {
   points: number;
   /** 곡선으로 그릴 전극. 빈 값이면 자동으로 고른다. */
   readId?: string;
+  /**
+   * 전극별 전압 (노드 id → V). 없는 것은 레시피 값을 쓴다.
+   *
+   * 레시피를 안 고치고 여기서 조건을 잡는다. 예전에는 출력을 1.8V로 놓고
+   * 보려면 전극 노드까지 찾아 들어가야 했다.
+   */
+  bias: Record<string, number>;
+  /** 전압을 안 걸고 전위를 재기만 할 전극들. */
+  open: string[];
 }
 
 export function Measure(p: {
@@ -33,7 +42,10 @@ export function Measure(p: {
   measuring: { index: number; total: number } | null;
   sweep: SweepSetting;
   setSweep: (s: SweepSetting) => void;
-  onRun: (req: { sweepId?: string; from?: number; to?: number; points?: number }) => void;
+  onRun: (req: {
+    sweepId?: string; from?: number; to?: number; points?: number;
+    bias?: Record<string, number>; open?: string[];
+  }) => void;
   /** 단면을 무엇으로 칠하고 있는가. 측정을 마쳐야 고를 수 있다. */
   paint: PaintMode;
   onPaint: (m: PaintMode) => void;
@@ -67,6 +79,12 @@ export function Measure(p: {
   const readId = useMemo(() => {
     const pick = p.sweep.readId;
     if (pick && els.some((e) => e.nodeId === pick)) return pick;
+    /*
+     * 열어 둔 단자가 있으면 그쪽이 답이다. 전압을 안 걸었다는 것은 "그래서
+     * 여기가 몇 볼트가 되나"를 묻고 있다는 뜻이라, 그 곡선을 먼저 보여 준다.
+     */
+    const opened = els.find((e) => p.sweep.open.includes(e.nodeId));
+    if (opened) return opened.nodeId;
     const cand = els.filter((e) => e.nodeId !== p.sweep.sweepId && e.cells > 0);
     const pool = cand.length ? cand : els;
     if (!m || m.points.length < 2) return pool[0]?.nodeId;
@@ -78,7 +96,7 @@ export function Measure(p: {
       if (span > bestSpan) { bestSpan = span; best = e.nodeId; }
     }
     return best;
-  }, [els, m, p.sweep.readId, p.sweep.sweepId]);
+  }, [els, m, p.sweep.readId, p.sweep.sweepId, p.sweep.open]);
 
   if (els.length === 0)
     return (
@@ -99,18 +117,54 @@ export function Measure(p: {
           {els.map((e) => {
             const last = m?.points[m.points.length - 1];
             const cur = last?.currents[e.nodeId];
+            const isOpen = p.sweep.open.includes(e.nodeId);
+            const isSwept = p.sweep.sweepId === e.nodeId;
+            const volt = p.sweep.bias[e.nodeId] ?? e.volts;
+            const solved = isOpen ? last?.potentials?.[e.nodeId] : undefined;
             return (
               <tr key={e.nodeId} className={dead(e) ? "dim" : undefined}>
                 <td>{e.name}</td>
                 <td className="num">
-                  {m?.sweepId === e.nodeId && last && Number.isFinite(last.volts)
-                    ? `${last.volts.toFixed(2)} V`
-                    : `${e.volts} V`}
+                  {isSwept ? (
+                    <span className="dim" title="이 전극을 훑는 중입니다">
+                      {last && Number.isFinite(last.volts) ? `${last.volts.toFixed(2)} V` : "훑는 중"}
+                    </span>
+                  ) : isOpen ? (
+                    /* 열어 두면 값을 못 건다 — 그게 답이니까. 풀린 값을 보여 준다. */
+                    <b title="전압을 안 걸고 재기만 합니다">
+                      {solved === undefined ? "열림" : `${solved.toFixed(2)} V`}
+                    </b>
+                  ) : (
+                    <input
+                      className="voltbox"
+                      type="number" step={0.1} value={volt}
+                      onChange={(ev) =>
+                        set({ bias: { ...p.sweep.bias, [e.nodeId]: Number(ev.target.value) } })
+                      }
+                    />
+                  )}
+                </td>
+                <td className="num">
+                  <label className="toggle" title="전압을 걸지 않고 전위를 재기만 합니다 — 인버터 출력처럼 '몇 볼트가 되나'가 답인 단자에 씁니다">
+                    <input
+                      type="checkbox"
+                      checked={isOpen}
+                      disabled={isSwept}
+                      onChange={(ev) =>
+                        set({
+                          open: ev.target.checked
+                            ? [...p.sweep.open, e.nodeId]
+                            : p.sweep.open.filter((x) => x !== e.nodeId),
+                        })
+                      }
+                    />
+                    열림
+                  </label>
                 </td>
                 <td className="num dim" title={reachNote(e)}>
                   {reachLabel(e)}
                 </td>
-                <td className="num">{fmtI(cur)}</td>
+                <td className="num">{isOpen ? "—" : fmtI(cur)}</td>
               </tr>
             );
           })}
@@ -167,16 +221,18 @@ export function Measure(p: {
           className="primary"
           disabled={!!p.measuring || els.length < 2}
           onClick={() =>
-            p.onRun(
-              p.sweep.sweepId
+            p.onRun({
+              bias: p.sweep.bias,
+              open: p.sweep.open,
+              ...(p.sweep.sweepId
                 ? {
                     sweepId: p.sweep.sweepId,
                     from: p.sweep.from,
                     to: p.sweep.to,
                     points: Math.max(2, Math.min(41, p.sweep.points)),
                   }
-                : {},
-            )
+                : {}),
+            })
           }
         >
           {p.measuring ? `푸는 중 ${p.measuring.index + 1}/${p.measuring.total}` : "전류 풀기"}
@@ -200,6 +256,7 @@ export function Measure(p: {
           points={swept}
           readId={readId}
           label={els.find((e) => e.nodeId === readId)?.name ?? ""}
+          volts={p.sweep.open.includes(readId)}
         />
       )}
 
@@ -304,7 +361,15 @@ function fmtI(v: number | undefined): string {
  * on/off 수천 — 선형 눈금에서는 off 쪽이 통째로 바닥에 눌려 "0"으로 보이고,
  * 그러면 문턱 아래에서 전류가 어떻게 움직이는지가 사라진다.
  */
-function IVChart(p: { points: MeasurePoint[]; readId: string; label: string }) {
+/**
+ * 스윕 결과를 곡선으로.
+ *
+ * 두 가지를 그린다. **전류**는 로그 여섯 자릿수 — off 상태가 바닥선에 붙지
+ * 않게 하려면 그만큼 필요하다. **전위**는 선형 — 열어 둔 단자의 답이고,
+ * 인버터라면 이 곡선이 곧 전달 특성이다. 전류를 로그로, 전위를 선형으로
+ * 그리는 것은 취향이 아니라 두 값의 성질이 다르기 때문이다.
+ */
+function IVChart(p: { points: MeasurePoint[]; readId: string; label: string; volts?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -317,9 +382,49 @@ function IVChart(p: { points: MeasurePoint[]; readId: string; label: string }) {
     ctx.fillRect(0, 0, w, h);
 
     const xs = p.points.map((q) => q.volts);
-    const ys = p.points.map((q) => Math.abs(q.currents[p.readId] ?? 0));
+    const val = (q: MeasurePoint) =>
+      p.volts ? (q.potentials?.[p.readId] ?? 0) : Math.abs(q.currents[p.readId] ?? 0);
+    const ys = p.points.map(val);
     let peak = 0;
     for (const v of ys) peak = Math.max(peak, v);
+    if (p.volts) {
+      // 전위는 선형 눈금. 폭이 0이면(아무 데도 안 움직였으면) 조금 벌려 준다.
+      const lo0 = Math.min(...ys), hi0 = Math.max(...ys);
+      const span = hi0 - lo0 || 0.1;
+      const lo = lo0 - span * 0.15, hi = hi0 + span * 0.15;
+      const xlo0 = Math.min(...xs), xhi0 = Math.max(...xs);
+      const pad0 = 40;
+      const XX = (v: number) => pad0 + (xhi0 > xlo0 ? (v - xlo0) / (xhi0 - xlo0) : 0.5) * (w - pad0 * 2);
+      const YY = (v: number) => h - pad0 - ((v - lo) / (hi - lo)) * (h - pad0 * 2);
+      ctx.lineWidth = 2;
+      ctx.font = "18px system-ui";
+      for (let k = 0; k <= 4; k++) {
+        const v = lo + ((hi - lo) * k) / 4;
+        const yy = YY(v);
+        ctx.strokeStyle = "#243040";
+        ctx.beginPath(); ctx.moveTo(pad0, yy); ctx.lineTo(w - pad0, yy); ctx.stroke();
+        ctx.fillStyle = "#5b6675";
+        ctx.fillText(`${v.toFixed(2)}V`, 4, yy - 5);
+      }
+      ctx.strokeStyle = "#4da3ff";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      p.points.forEach((q, i) => {
+        const yy = YY(val(q));
+        if (i === 0) ctx.moveTo(XX(q.volts), yy); else ctx.lineTo(XX(q.volts), yy);
+      });
+      ctx.stroke();
+      ctx.fillStyle = "#4da3ff";
+      p.points.forEach((q) => {
+        ctx.beginPath(); ctx.arc(XX(q.volts), YY(val(q)), 5, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = "#7d8794";
+      ctx.fillText(`${xlo0} V`, pad0, h - 10);
+      ctx.textAlign = "right";
+      ctx.fillText(`${xhi0} V`, w - pad0, h - 10);
+      ctx.textAlign = "left";
+      return;
+    }
     if (!(peak > 0)) {
       ctx.fillStyle = "#5b6675";
       ctx.font = "22px system-ui";
@@ -384,7 +489,7 @@ function IVChart(p: { points: MeasurePoint[]; readId: string; label: string }) {
     ctx.textAlign = "right";
     ctx.fillText(`${xhi} V`, w - pad, h - 10);
     ctx.textAlign = "left";
-  }, [p.points, p.readId]);
+  }, [p.points, p.readId, p.volts]);
 
   const a = Math.abs(p.points[0].currents[p.readId] ?? 0);
   const b = Math.abs(p.points[p.points.length - 1].currents[p.readId] ?? 0);
@@ -402,6 +507,17 @@ function IVChart(p: { points: MeasurePoint[]; readId: string; label: string }) {
     <div className="ivchart">
       <canvas ref={ref} />
       <p className="voidline">
+        {p.volts ? (
+          <>
+            <b>{p.label}</b> 전위 · 선형 눈금 · 양끝{" "}
+            <b>
+              {(p.points[0].potentials?.[p.readId] ?? 0).toFixed(2)}V →{" "}
+              {(p.points[p.points.length - 1].potentials?.[p.readId] ?? 0).toFixed(2)}V
+            </b>
+            {" · 전압을 안 건 단자라 전류는 0입니다"}
+          </>
+        ) : (
+          <>
         <b>{p.label}</b> 전류 · 로그 여섯 자릿수 ·{" "}
         {ratio > 0 ? (
           <>
@@ -413,6 +529,8 @@ function IVChart(p: { points: MeasurePoint[]; readId: string; label: string }) {
           <b>양끝 다 0 — 어느 전압에서도 길이 없습니다</b>
         )}
         {anyNeg && " · 속이 빈 점은 전류가 반대로 흐른 곳입니다"}
+          </>
+        )}
       </p>
     </div>
   );

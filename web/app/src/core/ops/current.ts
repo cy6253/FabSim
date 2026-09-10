@@ -447,6 +447,18 @@ function solveOn(
   opts: {
     iters?: number; sweeps?: number; tol?: number; damping?: number;
     driftTol?: number; omega?: number; cancelled?: () => boolean;
+    /**
+     * 전압을 안 거는 전도체 덩어리들 — 각 덩어리는 **하나의 미지수**다.
+     *
+     * 떠 있는 금속을 칸마다 이완시키면 아주 느리다. 그 전위는 국소 평형이
+     * 아니라 "덩어리 전체로 드나드는 전류의 합이 0"이라는 **한 개의 식**으로
+     * 정해지는데, 이완법은 그 정보를 칸에서 칸으로 겨우 옮긴다. 실측으로
+     * CMOS 출력이 400스윕을 돌고도 전원 한가운데(0.898V)에 붙박여 있었다.
+     *
+     * 그래서 덩어리를 통째로 한 노드로 본다. 스윕마다 경계 전도도로 가중한
+     * 이웃 전위의 평균을 내면 그게 곧 그 한 개의 식을 푼 값이다.
+     */
+    floating?: Int32Array[];
     /** 출발 전위. 스윕에서 앞 점의 해를 물려줄 때 쓴다. */
     seedV?: Float32Array;
   } = {},
@@ -511,6 +523,16 @@ function solveOn(
   }
   const mid = electrodes.length ? (lo + hi) / 2 : 0;
   if (!seeded) for (let i = 0; i < N; i++) if (!fixed[i] && mat[i] !== 0) V[i] = mid;
+
+  /*
+   * 떠 있는 덩어리도 fixed로 표시한다 — 개별 미지수에서 빼는 것이지 값을
+   * 붙들어 두는 것이 아니다. 값은 아래 스윕 루프가 덩어리째 갱신한다.
+   */
+  const groups = opts.floating ?? [];
+  const inGroup = new Uint8Array(groups.length ? N : 0);
+  groups.forEach((g, k) => {
+    for (let t = 0; t < g.length; t++) { fixed[g[t]] = 1; inGroup[g[t]] = k + 1; }
+  });
   /*
    * 이완을 어디서 멈출지는 **전압 폭에 견주어** 정해야 한다.
    *
@@ -599,7 +621,24 @@ function solveOn(
       });
       diag[q] = d;
     }
+    gFaces = groups.map((g) => {
+      const nbr: number[] = [], cond: number[] = [];
+      for (let t = 0; t < g.length; t++) {
+        const i = g[t];
+        const si = sig[i];
+        if (si <= 0) continue;
+        forEachNeighbor(s, i, (j) => {
+          if (inGroup[j] === inGroup[i]) return;   // 덩어리 안쪽 면은 상쇄된다
+          const sj = sig[j];
+          if (sj <= 0) return;
+          nbr.push(j);
+          cond.push((2 * si * sj) / (si + sj));
+        });
+      }
+      return { nbr: Int32Array.from(nbr), cond: Float32Array.from(cond) };
+    });
   };
+  let gFaces: { nbr: Int32Array; cond: Float32Array }[] = [];
   rebuild();
   let drift = Infinity;
   let outer = 0;
@@ -637,6 +676,24 @@ function solveOn(
         const a = dv < 0 ? -dv : dv;
         if (a > worst) worst = a;
         V[i] = V[i] + dv;
+      }
+      /*
+       * 떠 있는 덩어리 — 경계 전도도로 가중한 이웃 전위의 평균.
+       *
+       * 그게 곧 "드나드는 전류의 합이 0"을 푼 값이다. 한 개의 식이라 한 줄에
+       * 끝나고, 칸마다 이완시킬 때와 달리 격자 크기에 안 매인다.
+       */
+      for (let k = 0; k < gFaces.length; k++) {
+        const { nbr, cond } = gFaces[k];
+        let num = 0, den = 0;
+        for (let t = 0; t < nbr.length; t++) { num += cond[t] * V[nbr[t]]; den += cond[t]; }
+        if (den <= 0) continue;
+        const vf = num / den;
+        const g = groups[k];
+        const dv = vf - V[g[0]];
+        const a2 = dv < 0 ? -dv : dv;
+        if (a2 > worst) worst = a2;   // 이것도 안 멎었으면 계속 돌아야 한다
+        for (let t = 0; t < g.length; t++) V[g[t]] = vf;
       }
       if (worst < goal) break;
     }
@@ -758,12 +815,30 @@ export function solveCurrent(
   opts: {
     iters?: number; sweeps?: number; tol?: number; damping?: number;
     driftTol?: number; omega?: number; cancelled?: () => boolean;
+    /**
+     * 전압을 안 거는 전도체 덩어리들 — 각 덩어리는 **하나의 미지수**다.
+     *
+     * 떠 있는 금속을 칸마다 이완시키면 아주 느리다. 그 전위는 국소 평형이
+     * 아니라 "덩어리 전체로 드나드는 전류의 합이 0"이라는 **한 개의 식**으로
+     * 정해지는데, 이완법은 그 정보를 칸에서 칸으로 겨우 옮긴다. 실측으로
+     * CMOS 출력이 400스윕을 돌고도 전원 한가운데(0.898V)에 붙박여 있었다.
+     *
+     * 그래서 덩어리를 통째로 한 노드로 본다. 스윕마다 경계 전도도로 가중한
+     * 이웃 전위의 평균을 내면 그게 곧 그 한 개의 식을 푼 값이다.
+     */
+    floating?: Int32Array[];
     seedV?: Float32Array;
     /** 한 장으로 줄이는 것을 막는다. 두 길이 같은 답을 내는지 보는 테스트가 쓴다. */
     noSlab?: boolean;
   } = {},
 ): CurrentResult {
-  if (opts.noSlab || !uniformInY(s, mat, conc, electrodes))
+  /*
+   * 떠 있는 덩어리도 y로 균일해야 한 장으로 줄일 수 있다. 전극과 같은 조건이라
+   * 같이 넘겨 본다 — 안 그러면 한 장에 없는 칸을 가진 덩어리가 생긴다.
+   */
+  const floats = opts.floating ?? [];
+  const asEl = floats.map((cells) => ({ cells, volts: 0 }));
+  if (opts.noSlab || !uniformInY(s, mat, conc, [...electrodes, ...asEl]))
     return solveOn(s, mat, conc, electrodes, knobs, opts);
 
   const XY = s.NX * s.NY;
@@ -788,7 +863,24 @@ export function solveCurrent(
     return { cells: Int32Array.from(cells), volts: e.volts };
   });
 
-  const r = solveOn(s2, mat2, conc2, el2, knobs, { ...opts, seedV: seed2 });
+  /*
+   * 덩어리의 칸 번호도 한 장 좌표로 옮긴다. 안 옮기면 3D 번호가 그대로 들어가
+   * 엉뚱한 칸을 한 덩어리로 묶는다 — 등전위 검사가 4.8e-4 벌어져서 걸렸다.
+   */
+  const flo2 = floats.map((cells) => {
+    const out: number[] = [];
+    for (let t = 0; t < cells.length; t++) {
+      const i = cells[t];
+      if (i % XY < s.NX) out.push((i % s.NX) + s.NX * Math.floor(i / XY));
+    }
+    return Int32Array.from(out);
+  });
+
+  const r = solveOn(s2, mat2, conc2, el2, knobs, {
+    ...opts,
+    seedV: seed2,
+    ...(floats.length ? { floating: flo2 } : {}),
+  });
 
   // 한 장의 답을 모든 장에 펼친다. 여기서부터는 전체 격자의 결과와 구별되지 않는다.
   const spread = (src: Float32Array) => {

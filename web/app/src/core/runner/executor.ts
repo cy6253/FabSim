@@ -121,8 +121,15 @@ export interface ElectrodeSpec {
 /** 스윕 한 점. 모든 전극의 전류를 같이 담는다 — 합이 0에 가까운지가 검산이다. */
 export interface MeasurePoint {
   volts: number;
-  /** 전극 노드 id → 그 전극에서 빠져나가는 전류. */
+  /** 전극 노드 id → 그 전극에서 빠져나가는 전류. 열린 단자는 0이다. */
   currents: Record<string, number>;
+  /**
+   * 전극 노드 id → 그 전극의 전위.
+   *
+   * 강제한 단자는 건 값 그대로이고, **열린 단자는 풀린 값**이다 — 그쪽이
+   * 이 필드를 둔 이유다.
+   */
+  potentials: Record<string, number>;
   converged: boolean;
   /**
    * 단자 전류의 합이 0에서 얼마나 먼가 — 가장 큰 단자 전류에 대한 비.
@@ -158,6 +165,22 @@ export interface MeasureRequest {
   from?: number;
   to?: number;
   points?: number;
+  /**
+   * 전극별 전압 덮어쓰기 (노드 id → V).
+   *
+   * 레시피를 안 고치고 그 자리에서 조건을 바꾼다. 예전에는 OUT을 1.8V로
+   * 놓고 보려면 레시피의 전극 노드까지 찾아 들어가야 했고, 그러면 "지금
+   * 무슨 조건을 보고 있나"가 화면 두 곳에 흩어졌다.
+   */
+  bias?: Record<string, number>;
+  /**
+   * 전압을 **강제하지 않고 전위를 재기만** 할 전극들.
+   *
+   * 인버터 출력처럼 "그래서 여기가 몇 볼트가 되나"가 답인 단자가 있다. 그걸
+   * 전압원으로 물리면 답을 미리 정해 놓고 재는 꼴이라 전달 곡선이 안 나온다.
+   * 열어 두면 솔버가 그 전위를 풀고, 단자 전류는 0이다(붙은 전원이 없다).
+   */
+  open?: string[];
   iters?: number;
   sweeps?: number;
 }
@@ -786,28 +809,72 @@ export class Executor {
       }
     const overlap = [...pairs.values()];
 
+    const openSet = new Set(req.open ?? []);
+    if (req.sweepId && openSet.has(req.sweepId))
+      throw new Error("훑을 전극은 열어 둘 수 없습니다 — 훑는다는 것이 곧 전압을 거는 것입니다");
+    if (els.length - openSet.size < 2)
+      throw new Error(
+        `전압을 건 전극이 ${els.length - openSet.size}개입니다. 전류가 흐르려면 최소 둘에 전압을 걸어야 합니다 — 열어 둔 것을 하나 닫으세요`,
+      );
+
     const npt = Math.max(1, Math.min(41, req.points ?? 1));
     const sweeping = req.sweepId !== undefined && npt > 1;
     const from = req.from ?? 0;
     const to = req.to ?? 0;
     const points: MeasurePoint[] = [];
+    /** 이번 스윕이 쓰는 안쪽 스윕 수. 모자라면 한 번 올리고 그 뒤로는 그대로 쓴다. */
+    let budget = 150;
     let seed: Float32Array | undefined;
     let field: CurrentResult | undefined;
 
     for (let k = 0; k < npt; k++) {
       if (opt.cancelled?.()) throw new Cancelled();
       const v = sweeping ? from + ((to - from) * k) / (npt - 1) : 0;
-      const live = els.map((e) => ({
-        cells: e.cells,
-        volts: sweeping && e.nodeId === req.sweepId ? v : e.volts,
-      }));
+      const voltsOf = (e: ElectrodeSpec) =>
+        sweeping && e.nodeId === req.sweepId ? v : req.bias?.[e.nodeId] ?? e.volts;
+      // 열어 둔 것은 전압원으로 안 물린다 — 솔버가 그 전위를 풀게 둔다.
+      const live = els
+        .filter((e) => !openSet.has(e.nodeId))
+        .map((e) => ({ cells: e.cells, volts: voltsOf(e) }));
       const pt0 = Date.now();
-      const r = solveCurrent(this.sim, mat, conc, live, DEFAULT_KNOBS, {
-        iters: req.iters ?? 8,
-        sweeps: req.sweeps ?? 150,
-        seedV: seed,
-        cancelled: opt.cancelled,
-      });
+      const floating = els.filter((e) => openSet.has(e.nodeId)).map((e) => e.cells);
+      const solve = (sweeps: number, from?: Float32Array) =>
+        solveCurrent(this.sim, mat, conc, live, DEFAULT_KNOBS, {
+          iters: req.iters ?? 8,
+          sweeps,
+          floating,
+          seedV: from,
+          cancelled: opt.cancelled,
+        });
+      const balance = (x: CurrentResult) => {
+        let sum = 0, big = 0;
+        for (let q = 0; q < els.length; q++) {
+          if (openSet.has(els[q].nodeId) || !els[q].cells.length) continue;
+          const c = terminalCurrent(this.sim, x, els[q].cells);
+          sum += c;
+          if (Math.abs(c) > big) big = Math.abs(c);
+        }
+        return big > 0 ? Math.abs(sum) / big : 0;
+      };
+
+      /*
+       * 안 맞으면 **한 번 더, 네 배로** 푼다.
+       *
+       * 기본 150스윕은 1.08M 격자에 맞춘 값이다. CMOS처럼 1.92M에 y로 균일하지도
+       * 않은 구조는 그 예산으로 못 간다 — 열어 둔 출력이 전원 한가운데에 붙박여
+       * 있고 단자 전류가 90%나 안 맞았다. 그렇다고 기본값을 올리면 쉬운 구조도
+       * 같이 느려진다. 그래서 **결과를 보고** 정한다: 키르히호프가 5% 안에
+       * 들어오면 거기서 끝이고, 아니면 앞 해를 씨앗으로 한 번 더 간다.
+       *
+       * 사용자가 sweeps를 직접 줬으면 그 뜻을 존중해 손대지 않는다.
+       */
+      let r = solve(req.sweeps ?? budget, seed);
+      if (req.sweeps === undefined && budget < 600 && balance(r) > 0.05 && !opt.cancelled?.()) {
+        // 한 점에서 모자랐으면 남은 점도 모자란다. 배운 값을 계속 쓴다 —
+        // 점마다 두 번씩 풀면 스윕 하나가 271초가 된다.
+        budget = 600;
+        r = solve(budget, r.V);
+      }
       seed = r.V;
       field = r;
       /*
@@ -819,9 +886,18 @@ export class Executor {
        */
       const dead = deadEndTerminals(this.sim, r.sigma, els.map((q) => q.cells));
       const currents: Record<string, number> = {};
-      for (let q = 0; q < els.length; q++)
-        currents[els[q].nodeId] =
-          els[q].cells.length && !dead[q] ? terminalCurrent(this.sim, r, els[q].cells) : 0;
+      const potentials: Record<string, number> = {};
+      for (let q = 0; q < els.length; q++) {
+        const e = els[q];
+        // 열린 단자에는 전원이 안 붙어 있다. 전류는 0이고, 볼 것은 전위다.
+        currents[e.nodeId] =
+          e.cells.length && !dead[q] && !openSet.has(e.nodeId)
+            ? terminalCurrent(this.sim, r, e.cells)
+            : 0;
+        let sum = 0;
+        for (let t = 0; t < e.cells.length; t++) sum += r.V[e.cells[t]];
+        potentials[e.nodeId] = e.cells.length ? sum / e.cells.length : voltsOf(e);
+      }
       let sum = 0, big = 0;
       for (const q of els) {
         const c = currents[q.nodeId];
@@ -831,6 +907,7 @@ export class Executor {
       const p: MeasurePoint = {
         volts: sweeping ? v : NaN,
         currents,
+        potentials,
         converged: r.converged,
         imbalance: big > 0 ? Math.abs(sum) / big : 0,
         ms: Date.now() - pt0,
