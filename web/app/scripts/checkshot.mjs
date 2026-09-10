@@ -5,6 +5,7 @@
  * 메시 생성, 진단 패널, 측정 탭이 여기서만 지나간다.
  */
 import { chromium } from "playwright";
+import { dismiss } from "./lib.mjs";
 import { mkdirSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -26,8 +27,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
 
   await p.goto(URL, { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(2200);
-  const hint = p.locator(".hintbar button");
-  if (await hint.count()) await hint.first().click().catch(() => {});
+  await dismiss(p);
 
   await p.locator('input[type="file"]').first().setInputFiles(resolve(dir, file));
   await p.waitForTimeout(2000);

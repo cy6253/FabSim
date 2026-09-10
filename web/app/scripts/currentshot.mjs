@@ -6,6 +6,7 @@
  * 같은 절단면에서 재질·전위·전류 셋으로 나란히 찍어 비교할 수 있게 한다.
  */
 import { chromium } from "playwright";
+import { dismiss } from "./lib.mjs";
 import { mkdirSync } from "node:fs";
 
 const URL = process.argv[2] ?? "http://localhost:5173/";
@@ -22,13 +23,7 @@ const log = (m) => console.log(m);
 
 await p.goto(URL, { waitUntil: "domcontentloaded" });
 await p.waitForTimeout(2500);
-// 처음 온 브라우저에는 안내 카드가 먼저 뜬다. 이걸 안 닫으면 그 뒤 클릭이
-// 전부 카드에 막힌다 — 카드는 이 스크립트보다 나중에 생겼다.
-const card = p.locator(".modal-box.welcome");
-if (await card.count()) await card.locator("button").last().click().catch(() => {});
-await p.waitForTimeout(400);
-const hint = p.locator(".hintbar button");
-if (await hint.count()) await hint.first().click().catch(() => {});
+await dismiss(p);
 
 /** 단계바가 "n / n"에 도착할 때까지 — 계산이 끝났다는 뜻이다. */
 async function waitDone(label, timeout = 180000) {

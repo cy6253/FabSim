@@ -1,5 +1,6 @@
 /** MOS 커패시터를 열어 측정하고, 경고가 실제로 화면에 뜨는지 본다. */
 import { chromium } from "playwright";
+import { dismiss } from "./lib.mjs";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -13,13 +14,7 @@ p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
 p.on("pageerror", (e) => errs.push(String(e)));
 await p.goto(process.argv[2] ?? "http://localhost:5173/", { waitUntil: "domcontentloaded" });
 await p.waitForTimeout(2200);
-// 처음 온 브라우저에는 안내 카드가 먼저 뜬다. 이걸 안 닫으면 그 뒤 클릭이
-// 전부 카드에 막힌다 — 카드는 이 스크립트보다 나중에 생겼다.
-const card = p.locator(".modal-box.welcome");
-if (await card.count()) await card.locator("button").last().click().catch(() => {});
-await p.waitForTimeout(400);
-const hint = p.locator(".hintbar button");
-if (await hint.count()) await hint.first().click().catch(() => {});
+await dismiss(p);
 await p.locator('input[type="file"]').first()
   .setInputFiles(resolve(here, "../recipes/checks/03-moscap.fabsim.json"));
 await p.waitForTimeout(2000);

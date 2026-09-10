@@ -14,6 +14,7 @@
  *   npm run smoke -- ./out http://localhost:5199
  */
 import { chromium } from "playwright";
+import { dismiss } from "./lib.mjs";
 import { mkdirSync } from "node:fs";
 
 const OUT = process.argv[2] || "./shots";
@@ -52,9 +53,8 @@ await page.waitForSelector(".view3d canvas", { timeout: 60000 });
 await settle();
 await page.waitForTimeout(1200);
 
-// 첫 방문 안내를 닫는다 — 나머지 화면을 가리므로.
-const hint = page.locator(".hintbar button");
-if (await hint.count()) await hint.click();
+// 첫 방문 안내(카드·힌트줄)를 닫는다 — 나머지 화면을 가리므로.
+await dismiss(page);
 
 console.log("1) 첫 화면 (트렌치 예제, 1단계)");
 await shot("01-initial");

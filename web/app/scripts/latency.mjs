@@ -16,6 +16,7 @@
  *   node scripts/latency.mjs
  */
 import { chromium } from "playwright";
+import { dismiss } from "./lib.mjs";
 
 const URL = process.argv[2] || process.env.FABSIM_URL || "http://localhost:5173";
 const browser = await chromium.launch();
@@ -32,8 +33,7 @@ const settle = (ms = 120000) =>
 await page.waitForSelector(".view3d canvas", { timeout: 60000 });
 await settle();
 await page.waitForTimeout(1500);
-const hint = page.locator(".hintbar button");
-if (await hint.count()) await hint.click();
+await dismiss(page);
 
 /** 단계바에 찍힌 삼각형 수 — 그림이 바뀌면 이 값이 바뀐다. */
 const tris = () =>

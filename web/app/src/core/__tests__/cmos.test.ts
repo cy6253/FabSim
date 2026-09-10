@@ -201,8 +201,17 @@ describe("CMOS 인버터 예제", () => {
      */
     const leaf = defaultLeaf(p)!;
     const upTo = frames.length - 1;
-    const one = ex.measure({ leaf, upTo, points: 1 });
-    const id = (n: string) => one.electrodes.find((e) => e.name === n)!.nodeId;
+    /*
+     * 전극 id는 레시피에서 바로 읽는다. 예전에는 이름을 얻자고 measure를 한 번
+     * 더 돌렸는데, 그 한 번이 12초다 — 푸는 일이지 이름을 찾는 일이 아니다.
+     */
+    const id = (n: string) =>
+      p.nodes.find((q) => q.type === "electrode" && q.params.name === n)!.id;
+    /*
+     * 안쪽 스윕을 기본값(150)보다 올린다. 이 격자는 1.92M에 y로 균일하지도
+     * 않아 2D 축약이 안 먹는다 — 기본값으로는 불균형이 0.235까지 벌어져
+     * "들어간 만큼 나온다"를 확인할 수가 없다. 400이면 0.061이다.
+     */
     const r = ex.measure({ leaf, upTo, sweepId: id("IN"), from: 0, to: 1.8, points: 2, sweeps: 400 });
     const [on, off] = r.points;
     const vdd = (q: typeof on) => q.currents[id("VDD")];

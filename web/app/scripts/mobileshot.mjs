@@ -6,6 +6,7 @@
  * 셋이다: 가로로 넘치지 않는가, 캔버스가 제 칸에 맞는가, 오류가 없는가.
  */
 import { chromium, devices } from "playwright";
+import { dismiss } from "./lib.mjs";
 
 let bad = 0;
 const URL = process.argv[2] ?? "http://localhost:5200/FabSim/";
@@ -21,8 +22,7 @@ for (const [name, spec] of [
   p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
   await p.goto(URL, { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(9000);
-  const hint = p.locator(".hintbar button");
-  if (await hint.count()) await hint.click().catch(() => {});
+  await dismiss(p);
   await p.waitForTimeout(1500);
   // 좁은 화면이면 세 칸을 다 열어 보고, 3D 칸으로 돌아와 찍는다.
   const tabs = p.locator(".panebar button");

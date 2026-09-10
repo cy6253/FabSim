@@ -6,6 +6,7 @@
  * 덮고, 리세스가 옆면을 드러내고, 게이트가 그 위를 감싸는 네 장면이다.
  */
 import { chromium } from "playwright";
+import { dismiss } from "./lib.mjs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -25,13 +26,7 @@ const log = (m) => console.log(m);
 
 await p.goto(URL, { waitUntil: "domcontentloaded" });
 await p.waitForTimeout(2500);
-// 처음 온 브라우저에는 안내 카드가 먼저 뜬다. 이걸 안 닫으면 그 뒤 클릭이
-// 전부 카드에 막힌다 — 카드는 이 스크립트보다 나중에 생겼다.
-const card = p.locator(".modal-box.welcome");
-if (await card.count()) await card.locator("button").last().click().catch(() => {});
-await p.waitForTimeout(400);
-const hint = p.locator(".hintbar button");
-if (await hint.count()) await hint.first().click().catch(() => {});
+await dismiss(p);
 
 // 파일 열기 — 숨은 input에 직접 넣는다.
 log("레시피 여는 중…");
