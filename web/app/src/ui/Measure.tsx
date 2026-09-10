@@ -128,6 +128,21 @@ export function Measure(p: {
   return (
     <div className="panel tight measure">
       <table className="stack els">
+        {/*
+          머리글이 없어서 전압칸을 "재어진 값"으로 읽는 일이 실제로 있었다.
+          인버터에서 출력이 0V로 찍히는 것을 보고 "1.8V가 나와야 하는데"라고
+          한 것인데, 그 0은 재어진 값이 아니라 **걸고 있는** 값이었다.
+          여기서 한 글자로 갈라 준다 — 열어 둔 줄만 "재어진 값"이다.
+        */}
+        <thead>
+          <tr>
+            <th>전극</th>
+            <th className="num">거는 전압</th>
+            <th className="num" />
+            <th className="num">닿는 칸</th>
+            <th className="num">전류</th>
+          </tr>
+        </thead>
         <tbody>
           {els.map((e) => {
             const last = m?.points[m.points.length - 1];
@@ -146,8 +161,9 @@ export function Measure(p: {
                     </span>
                   ) : isOpen ? (
                     /* 열어 두면 값을 못 건다 — 그게 답이니까. 풀린 값을 보여 준다. */
-                    <b title="전압을 안 걸고 재기만 합니다">
+                    <b title="전압을 안 걸고 재기만 합니다 — 이 값은 풀어서 나온 것입니다">
                       {solved === undefined ? "열림" : `${solved.toFixed(2)} V`}
+                      {solved !== undefined && <i className="tag">잰 값</i>}
                     </b>
                   ) : (
                     <input

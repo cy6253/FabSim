@@ -665,3 +665,9 @@ button.danger { background: #3a1f26; border-color: #5b2b35; color: #ffb3ba; padd
 .measure .sweeprow label.wide select { min-width: 260px; }
 /* 질문마다 무엇이 나오는지 한 줄. 조작줄 바로 아래라 눈이 이어진다. */
 .measure .modehint { margin: 6px 0 2px; line-height: 1.6; }
+.measure .els thead th { color: var(--dim); font-weight: 400; font-size: 12px; padding-bottom: 2px; }
+/* "잰 값" 꼬리표 — 걸어 준 전압과 풀어서 나온 전압을 한눈에 가른다. */
+.measure .els .tag {
+  margin-left: 5px; padding: 1px 5px; border-radius: 4px;
+  background: #24404f; color: #9fd0e6; font-size: 11px; font-style: normal;
+}
