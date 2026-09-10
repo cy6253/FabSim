@@ -1,5 +1,5 @@
 /**
- * CMOS 예제 — 파일로 실린 93단계짜리 레시피.
+ * CMOS 예제 — 파일로 실린 102단계짜리 레시피.
  *
  * **파일을 따로 둔 이유가 둘이다.**
  *
@@ -63,8 +63,8 @@ describe("CMOS 인버터 예제", () => {
     return n;
   };
 
-  it("93단계가 끝까지 돈다", () => {
-    expect(chain.length).toBe(93);
+  it("102단계가 끝까지 돈다", () => {
+    expect(chain.length).toBe(102);
     expect(frames).toHaveLength(chain.length);
     expect(frames.every((f) => f.mat.length > 0)).toBe(true);
   });
@@ -132,7 +132,7 @@ describe("CMOS 인버터 예제", () => {
     // 축은 남겨도 된다 — 자르기 전에는 아무 일도 안 하고, 자르기로 하면
     // 소자가 x를 따라 늘어서 있으니 y가 맞다.
     expect(v.cutAxis).toBe(1);
-    // 93단계까지 미리 돌면 여는 데 1분이 걸린다. 첫 단계에서 시작해야 한다.
+    // 끝까지 미리 돌면 여는 데 1분이 넘게 걸린다. 첫 단계에서 시작해야 한다.
     expect(v.step ?? 0).toBe(0);
   });
 
@@ -142,7 +142,7 @@ describe("CMOS 인버터 예제", () => {
       p.nodes.filter((n) => n.type === "mask").map((n) => String(n.params.maskId)),
     );
     for (const m of p.masks) expect(used.has(m.id), `${m.name}이 안 쓰인다`).toBe(true);
-    expect(p.masks.length).toBe(9);
+    expect(p.masks.length).toBe(14);
   });
 
   it("진단에 오류가 하나도 없다", () => {
@@ -155,6 +155,36 @@ describe("CMOS 인버터 예제", () => {
     const c = countBySeverity(analyze(frames, chain, ex.library));
     expect(c.error).toBe(0);
     expect(c.warn).toBeGreaterThan(0);
+  });
+
+  it("전극 넷이 서로 다른 넷에 닿는다", () => {
+    /*
+     * 전극은 배선을 **읽는** 노드다. 여기서 보는 것은 그 배선이 실제로 어디에
+     * 닿았는가다:
+     *
+     *  · 넷 다 금속을 잡았는가 — 패드 개구부가 보호막을 못 뚫으면 탐침이
+     *    산화막을 집고, 그러면 칸은 잡히는데 전류는 못 지난다.
+     *  · 실리사이드까지 닿았는가 — 배선-플러그-실리사이드가 이어져야 소자에
+     *    닿은 것이다. 금속만 잡혔다면 배선이 공중에 뜬 것이다.
+     *  · **서로 겹치지 않는가** — 두 전극이 한 덩어리를 나눠 가지면 그 둘은
+     *    같은 전극이고, 그 사이 측정값은 전부 뜻이 없다.
+     */
+    const leaf = defaultLeaf(p)!;
+    const els = ex.electrodesAt(leaf, frames.length - 1, last);
+    expect(els.map((e) => e.name)).toEqual(["VSS", "VDD", "IN", "OUT"]);
+    const key = ex.library.mat.key;
+    for (const e of els) {
+      expect(e.cells.length, `${e.name} 잡은 칸`).toBeGreaterThan(1000);
+      const kinds = new Set([...e.cells].map((i) => key[last[i]]));
+      expect(kinds.has("W"), `${e.name} 배선`).toBe(true);
+      expect(kinds.has("TiSi2"), `${e.name} 실리사이드`).toBe(true);
+    }
+    for (let a = 0; a < els.length; a++)
+      for (let b2 = a + 1; b2 < els.length; b2++) {
+        const set = new Set(els[a].cells);
+        const overlap = [...els[b2].cells].filter((i) => set.has(i)).length;
+        expect(overlap, `${els[a].name} ∩ ${els[b2].name}`).toBe(0);
+      }
   });
 
   it("웨이퍼가 격자 천장에 안 닿는다", () => {

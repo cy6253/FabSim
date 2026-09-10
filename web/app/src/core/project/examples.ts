@@ -503,7 +503,7 @@ export const EXAMPLES: ExampleRecipe[] = [
     id: "cmos",
     title: "CMOS 인버터",
     summary:
-      "웰 둘·게이트·콘택·배선 2층까지 93단계 — 무겁습니다(끝까지 약 1분, 메모리 600MB)",
+      "웰 둘·게이트·콘택·배선 2층에 패드 개구부까지 102단계 — 무겁습니다(끝까지 약 1분, 메모리 600MB)",
     build: fromFile(cmosJson),
     heavy: true,
   },
