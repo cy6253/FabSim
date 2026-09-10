@@ -46,12 +46,12 @@ describe("DRAM 예제", () => {
       if (run) out.push(`${run}×${n}`);
       return out;
     };
-    const trench = col(Math.round(g.nx * 0.35));
-    const word = col(Math.round(g.nx * 0.58));
-    const contact = col(Math.round(g.nx * 0.82));
-    console.log(`트렌치 x=${Math.round(g.nx * 0.35)}: ${trench.join(" ")}`);
-    console.log(`워드라인 x=${Math.round(g.nx * 0.58)}: ${word.join(" ")}`);
-    console.log(`컨택트 x=${Math.round(g.nx * 0.82)}: ${contact.join(" ")}`);
+    const trench = col(Math.round(g.nx * 0.15));
+    const word = col(Math.round(g.nx * 0.33));
+    const contact = col(Math.round(g.nx * 0.5));
+    console.log(`트렌치 x=${Math.round(g.nx * 0.15)}: ${trench.join(" ")}`);
+    console.log(`워드라인 x=${Math.round(g.nx * 0.33)}: ${word.join(" ")}`);
+    console.log(`컨택트 x=${Math.round(g.nx * 0.5)}: ${contact.join(" ")}`);
 
     // ① 스토리지 노드가 통이다 — 기둥 중간에 빈 칸이 없어야 한다.
     const air = trench.map((s, i) => (s.startsWith("―") ? i : -1)).filter((i) => i >= 0);

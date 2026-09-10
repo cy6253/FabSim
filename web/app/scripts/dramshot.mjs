@@ -27,20 +27,33 @@ await p.selectOption("header select", "dram");
 console.log("DRAM 예제 열기");
 
 const steps = p.locator(".steps li.step");
-const settle = async () => {
-  for (let i = 0; i < 200; i++) {
+/**
+ * 그 단계가 **실제로 계산돼 화면에 올라올 때까지** 기다린다.
+ *
+ * "n / n"만 보고 넘어가면 안 된다 — 그건 고른 단계이지 계산된 단계가 아니다.
+ * 예전에 그렇게 찍었다가 6단계를 그려 놓고 44단계라고 적힌 그림을 얻었다.
+ */
+const settle = async (want) => {
+  /*
+   * 한 번 깨끗하게 읽혔다고 끝난 것이 아니다. 단계를 누른 직후에는 워커가
+   * 아직 대답을 안 해 "계산 중"이 안 떠 있고, 그 틈에 빠져나가면 8단계를
+   * 그려 놓고 44단계라고 적힌 그림을 얻는다. 연달아 세 번 깨끗해야 인정한다.
+   */
+  let clean = 0;
+  for (let i = 0; i < 600; i++) {
     const t = await p.locator(".stepbar").first().innerText().catch(() => "");
-    if (t && !t.includes("계산 중") && !(await p.locator("header .meta").count())) break;
+    clean = t.includes(`${want} / `) && !t.includes("계산 중") ? clean + 1 : 0;
+    if (clean >= 3) break;
     await p.waitForTimeout(500);
   }
-  await p.waitForTimeout(1200);
+  await p.waitForTimeout(1500);
 };
 await p.waitForTimeout(1500);
 console.log(`단계 ${await steps.count()}개`);
 
-for (const [k, tag] of [[11, "12-이음매"], [17, "18-커패시터"], [43, "44-완성"]]) {
+for (const [k, tag] of [[43, "44-완성"]]) {
   await steps.nth(k).click();
-  await settle();
+  await settle(k + 1);
   const bar = await p.locator(".stepbar").first().innerText();
   const leg = await p.locator(".legend").first().innerText();
   console.log(`${tag}: ${bar.split("\n").join(" ").slice(0, 90)}`);

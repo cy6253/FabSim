@@ -130,6 +130,22 @@ function stripe(id: string, name: string, g: GridSpec, f0: number, f1: number) {
   return packMask(id, name, g.nx, g.ny, px);
 }
 
+/**
+ * 띠 여러 개를 한 마스크에. 셀을 좌우로 미러링해 놓는 배치에 쓴다.
+ *
+ * stripe 하나로는 셀 한 벌밖에 못 그린다. DRAM 단면이 DRAM으로 읽히려면
+ * **셀 둘이 컨택트 하나를 나눠 쓰는** 모양이어야 한다 — 교과서 그림이 늘
+ * 그 모양인 이유는 실제 배치가 그렇기 때문이다.
+ */
+function stripes(id: string, name: string, g: GridSpec, ranges: [number, number][]) {
+  const px = new Uint8Array(g.nx * g.ny);
+  for (const [f0, f1] of ranges) {
+    const x0 = Math.round(g.nx * f0), x1 = Math.round(g.nx * f1);
+    for (let y = 0; y < g.ny; y++) for (let x = x0; x < x1; x++) px[x + g.nx * y] = 1;
+  }
+  return packMask(id, name, g.nx, g.ny, px);
+}
+
 /** 창 두 개 — 소스/드레인처럼 좌우 대칭으로 열린 마스크. 비율로 받는다. */
 function twoWindows(id: string, name: string, g: GridSpec, inset: number, gap: number) {
   const px = new Uint8Array(g.nx * g.ny);
@@ -335,10 +351,19 @@ function nmos(): Project {
  */
 function dramCell(): Project {
   const s = scaleOf({ nx: 160, ny: 48, nz: 112 });
-  const dt = stripe("dt", "딥 트렌치", s.grid, 0.3, 0.4);
-  const wl = stripe("wl", "워드라인", s.grid, 0.52, 0.64);
-  const ct = stripe("ct", "비트라인 컨택트", s.grid, 0.76, 0.88);
-  const bl = stripe("bl", "비트라인", s.grid, 0.7, 1.0);
+  /*
+   * 셀 둘을 마주 보게 놓고 가운데 컨택트를 나눠 쓴다.
+   *
+   *   트렌치  워드라인   비트라인컨택트   워드라인  트렌치
+   *   ▓▓▓▓    ▒▒▒▒         ██            ▒▒▒▒     ▓▓▓▓
+   *
+   * 셀 하나만 그렸더니 "구멍 옆에 트랜지스터 하나"로 보였다. 컨택트를 둘이
+   * 나눠 쓰는 것은 그림을 위한 장식이 아니라 면적을 줄이는 실제 배치다.
+   */
+  const dt = stripes("dt", "딥 트렌치", s.grid, [[0.1, 0.2], [0.8, 0.9]]);
+  const wl = stripes("wl", "워드라인", s.grid, [[0.28, 0.38], [0.62, 0.72]]);
+  const ct = stripes("ct", "비트라인 컨택트", s.grid, [[0.46, 0.54]]);
+  const bl = stripes("bl", "비트라인", s.grid, [[0.4, 0.6]]);
 
   return chain(
     "DRAM 셀 — 커패시터를 묻고 배선까지 올린다",
@@ -383,7 +408,10 @@ function dramCell(): Project {
         note:
           "노드 유전막. 얇을수록 용량이 커져 좋지만, 얇으면 전하가 새 나가 " +
           "기억이 짧아진다. ALD를 쓰는 이유는 트렌치 바닥까지 같은 두께로 " +
-          "입히는 방법이 이것뿐이기 때문이다",
+          "입히는 방법이 이것뿐이기 때문이다. — 빠진 것이 하나 있다: 커패시터의 " +
+          "바깥 전극은 트렌치를 둘러싼 n+ 기판인데, 이 도구의 이온 주입은 위에서 " +
+          "내리꽂는 광선이라 옆벽을 못 적신다. 실제 공정이 가스로 도핑하는 이유가 " +
+          "바로 그것이고, 여기서는 그 단계가 빠져 있다고 보면 된다",
       },
       {
         type: "deposit",
