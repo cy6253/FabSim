@@ -16,7 +16,7 @@ import { Executor } from "../runner/executor";
 import { newProject, validateProject } from "../project/serialize";
 import { defaultParams } from "../project/nodes";
 import { defaultLeaf } from "../project/graph";
-import { packMask, type GridSpec, type Project } from "../project/types";
+import { packMask, type GridSpec, type ParamValue, type Project } from "../project/types";
 
 const MAT = (s: Sim, id: string) => s.lib.mat.index[id];
 
@@ -104,7 +104,7 @@ function probeProject(): Project {
   };
   const p = newProject("탐침 셋", g);
   p.masks = [stripe("l", "왼", 0, 2), stripe("r", "오", 39, 41), stripe("m", "가운데", 19, 22)];
-  const add = (id: string, type: string, params: Record<string, unknown>, mask?: string, prev?: string) => {
+  const add = (id: string, type: string, params: Record<string, ParamValue>, mask?: string, prev?: string) => {
     p.nodes.push({ id, type, params: { ...defaultParams(type), ...params } });
     if (prev) p.edges.push({ from: prev, to: id, port: "state" });
     if (mask) {
