@@ -239,6 +239,7 @@ function checkView(raw: unknown): ProjectView {
     out.smooth = v.smooth;
   if (v.mode === "smooth" || v.mode === "voxel") out.mode = v.mode;
   if (typeof v.doping === "boolean") out.doping = v.doping;
+  if (typeof v.voids === "boolean") out.voids = v.voids;
   if (Array.isArray(v.hidden)) out.hidden = v.hidden.filter((x) => typeof x === "string");
   return out;
 }

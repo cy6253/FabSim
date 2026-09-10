@@ -181,6 +181,14 @@ export interface ProjectView {
   smooth?: number;
   mode?: "smooth" | "voxel";
   doping?: boolean;
+  /**
+   * 보이드를 붉게 칠할 것인가.
+   *
+   * 기본은 켜짐이다. 갇힌 빈 공간은 대개 사고라서 눈에 띄어야 한다. 다만
+   * 보이드가 **주인공인** 레시피에서는 처음부터 칠해 놓으면 학생이 스스로
+   * 찾아낼 것을 미리 알려 주는 꼴이 되므로, 예제가 꺼 둘 수 있어야 한다.
+   */
+  voids?: boolean;
   /** 숨긴 재질의 **이름**. 번호는 라이브러리가 바뀌면 뜻이 달라진다. */
   hidden?: string[];
 }

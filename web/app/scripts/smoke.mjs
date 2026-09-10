@@ -233,8 +233,9 @@ await page.evaluate(() => {
     }).observe(bar, { subtree: true, childList: true, characterData: true });
 });
 
-// NMOS + 도핑 — 이제 3D가 도핑 색을 칠한다
-await page.selectOption(".topbar select >> nth=0", "nmos");
+// 도핑 보기 — 이제 3D가 도핑 색을 칠한다.
+// NMOS를 쓰다가 옮겼다. 그 레시피는 목록에서 뺐고, 목록에 없는 것은 고를 수 없다.
+await page.selectOption(".topbar select >> nth=0", "mosfet_iv");
 await page.waitForTimeout(1000);
 await gotoLast();
 
@@ -244,9 +245,9 @@ if (prog.length < 2) console.log("   ⚠ 진행 표시가 한 값에서 멈춰 �
 
 await page.locator('.toggle:has-text("도핑") input').check();
 await page.waitForTimeout(1500);
-console.log("6) NMOS 도핑 보기 — 게이트 아래 채널만 비어 있어야 한다");
+console.log("6) 도핑 보기 — 게이트 아래 채널만 비어 있어야 한다");
 console.log("   " + (await line(".stepbar")));
-await shot("06-nmos-doping");
+await shot("06-doping");
 await page.locator('.toggle:has-text("도핑") input').uncheck();
 
 // 표면 표현 바꾸기 — 등위면 vs 복셀

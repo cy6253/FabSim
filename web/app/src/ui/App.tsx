@@ -229,9 +229,10 @@ export function App() {
       smooth,
       mode,
       doping,
+      voids: showVoids,
       hidden: [...hidden].map((m) => lib.mat.key[m]).filter(Boolean),
     }),
-    [sim.step, cutAxis, cut, cutDim, smooth, mode, doping, hidden, lib],
+    [sim.step, cutAxis, cut, cutDim, smooth, mode, doping, showVoids, hidden, lib],
   );
 
   /*
@@ -255,6 +256,7 @@ export function App() {
     setSmooth(v.smooth ?? 3);
     setMode(v.mode ?? "smooth");
     setDoping(v.doping ?? false);
+    setShowVoids(v.voids ?? true);
     const idx = libraryOf(p).mat.index;
     setHidden(
       new Set(
@@ -273,6 +275,14 @@ export function App() {
       if (s) {
         resetProject(s.project);
         applyView(s.project);
+      } else {
+        /*
+         * 처음 온 사람. 되살릴 것이 없어도 **처음 들어 있는 레시피의 시점은
+         * 펴야 한다** — 예제가 "보이드는 꺼 놓고 열어라" 같은 것을 담고 있는데,
+         * 저장된 것이 없다고 건너뛰면 그 지시가 첫 방문자에게만 안 먹는다.
+         * 하필 그 사람이 제일 그 지시가 필요한 사람이다.
+         */
+        applyView(project);
       }
       setRestored(true);
       try {
@@ -488,7 +498,7 @@ export function App() {
 
         <select value="" onChange={(e) => e.target.value && openExample(e.target.value)}>
           <option value="">예제 열기…</option>
-          {EXAMPLES.map((e) => (
+          {EXAMPLES.filter((e) => !e.hidden).map((e) => (
             <option key={e.id} value={e.id}>
               {e.title} — {e.summary}
             </option>
