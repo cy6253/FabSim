@@ -317,6 +317,211 @@ function nmos(): Project {
 }
 
 /**
+ * ⑤ DRAM 셀 — 소자를 만들고, 선을 잇는다.
+ *
+ * 앞의 예제들은 소자를 만든 자리에서 끝났다. 여기는 거기서 한 걸음 더 간다:
+ * 커패시터를 땅속에 묻고, 그 위에 트랜지스터를 세우고, **컨택트를 파서 금속
+ * 배선까지 올린다**. 앞단(FEOL)과 뒷단(BEOL)이 한 흐름으로 이어지는 유일한
+ * 예제다.
+ *
+ * 셀 하나가 트랜지스터 하나 + 커패시터 하나(1T1C)다. 트랜지스터는 문이고,
+ * 커패시터는 전하를 담는 통이다. 문을 여는 선이 워드라인, 담긴 것을 읽어
+ * 가는 선이 비트라인이다.
+ *
+ * **종횡비는 만화다.** 실제 딥 트렌치는 폭에 견줘 40~50배 깊다. 복셀 격자로는
+ * 그 비율을 못 낸다 — 폭을 4복셀로 줄이면 안이 안 보이고, 깊이를 200복셀로
+ * 늘리면 격자가 감당을 못 한다. 여기서는 2.5:1로 줄여 놓았다. 모양은 만화지만
+ * 순서와 이유는 실제 그대로다.
+ */
+function dramCell(): Project {
+  const s = scaleOf({ nx: 160, ny: 48, nz: 112 });
+  const dt = stripe("dt", "딥 트렌치", s.grid, 0.3, 0.4);
+  const wl = stripe("wl", "워드라인", s.grid, 0.52, 0.64);
+  const ct = stripe("ct", "비트라인 컨택트", s.grid, 0.76, 0.88);
+  const bl = stripe("bl", "비트라인", s.grid, 0.7, 1.0);
+
+  return chain(
+    "DRAM 셀 — 커패시터를 묻고 배선까지 올린다",
+    s.grid,
+    [
+      { type: "substrate", params: { material: "Si", thickness: s.L(0.55) } },
+
+      /* --------------------------------------------------- 딥 트렌치 커패시터 */
+      {
+        type: "oxidize",
+        params: { condition: "dry1000", seconds: s.ox("dry1000", s.L(0.02)) },
+        note: "패드 산화막 — 질화막의 응력을 실리콘에서 떼어 놓는다",
+      },
+      {
+        type: "deposit",
+        params: { material: "Si3N4", thickness: s.L(0.05), method: "LPCVD", coverage: 1 },
+        note: "하드마스크. 깊이 파는 동안 PR은 다 닳는다 — 질화막이 대신 버틴다",
+      },
+      { type: "prCoat", params: { thickness: s.L(0.1), planarization: 1 } },
+      { type: "expose", mask: "dt" },
+      { type: "develop", params: { tone: "positive" } },
+      {
+        type: "etch",
+        params: { etchant: "RIE_nitride", seconds: s.etch("RIE_nitride", s.L(0.06)), anisotropy: 0.95 },
+        note: "하드마스크를 먼저 뚫는다",
+      },
+      {
+        type: "etch",
+        params: { etchant: "RIE_oxide", seconds: s.etch("RIE_oxide", s.L(0.03)), anisotropy: 0.95 },
+      },
+      {
+        type: "etch",
+        params: { etchant: "RIE_silicon", seconds: s.etch("RIE_silicon", s.L(0.36)), anisotropy: 0.97 },
+        note:
+          "딥 트렌치. 이방성을 0.9 아래로 내려 보면 옆으로 퍼져 옆 셀과 붙는다 — " +
+          "깊이 팔수록 수직으로 파는 것이 어려워진다는 뜻이다",
+      },
+      { type: "strip" },
+      {
+        type: "deposit",
+        params: { material: "Si3N4", thickness: s.L(0.018), method: "ALD", coverage: 1 },
+        note:
+          "노드 유전막. 얇을수록 용량이 커져 좋지만, 얇으면 전하가 새 나가 " +
+          "기억이 짧아진다. ALD를 쓰는 이유는 트렌치 바닥까지 같은 두께로 " +
+          "입히는 방법이 이것뿐이기 때문이다",
+      },
+      {
+        type: "deposit",
+        params: { material: "polySi", thickness: s.L(0.22), method: "LPCVD", coverage: 1 },
+        note:
+          "스토리지 노드를 채운다. **여기 방식을 스퍼터로 바꿔 보라** — 입구가 " +
+          "먼저 막혀 커패시터 속에 보이드가 갇힌다. 통에 구멍이 난 셈이라 그 셀은 죽는다",
+      },
+      {
+        type: "cmp",
+        params: { amount: s.L(0.24), slurry: "slurry_poly" },
+        note: "위에 덮인 폴리를 걷어낸다. 질화막이 거의 안 갈려 그 위에서 멎는다",
+      },
+      {
+        type: "etch",
+        params: { etchant: "RIE_poly", seconds: s.etch("RIE_poly", s.L(0.19)), anisotropy: 0.9 },
+        note:
+          "**되판다.** 완전 컨포멀로 채워도 양쪽에서 자란 막이 가운데서 만나 세로 " +
+          "이음매가 남는다(앞 단계에서 보이드 표시를 켜 보라). 되파면 그 자국이 " +
+          "다시 열린다 — 실제 공정이 쓰는 방법이 이것이다",
+      },
+      {
+        type: "etch",
+        params: { etchant: "hot_phosphoric", seconds: s.etch("hot_phosphoric", s.L(0.07)) },
+        note: "하드마스크를 벗긴다. 트렌치 안 노드 유전막도 같이 얇아진다",
+      },
+      {
+        type: "deposit",
+        params: { material: "polySi", thickness: s.L(0.16), method: "LPCVD", coverage: 1 },
+        note:
+          "다시 채운다. 질화막을 먼저 벗겼으므로 입구를 좁히던 목이 없다 — " +
+          "이제 자국 없이 메워진다",
+      },
+      {
+        type: "cmp",
+        params: { amount: s.L(0.17), slurry: "slurry_poly" },
+        note:
+          "패드 산화막이 정지층이다. 이것까지 벗겨 놓고 갈면 멈출 것이 없어 " +
+          "시간에만 기대게 된다",
+      },
+      {
+        type: "etch",
+        params: { etchant: "BOE", seconds: s.etch("BOE", s.L(0.025)) },
+        note: "이제 패드 산화막을 걷어 트랜지스터를 세울 맨 실리콘을 낸다. 여기까지가 커패시터 한 벌이다",
+      },
+
+      /* ------------------------------------------------------ 액세스 트랜지스터 */
+      {
+        type: "oxidize",
+        params: { condition: "dry1000", seconds: s.ox("dry1000", s.L(0.03)) },
+        note: "게이트 산화막. 다음 폴리 식각이 여기서 멈춘다",
+      },
+      {
+        type: "deposit",
+        params: { material: "polySi", thickness: s.L(0.09), method: "LPCVD", coverage: 1 },
+      },
+      { type: "prCoat", params: { thickness: s.L(0.09), planarization: 1 } },
+      { type: "expose", mask: "wl", note: "이 선이 워드라인 — 셀의 문을 여는 선이다" },
+      { type: "develop", params: { tone: "negative" } },
+      {
+        type: "etch",
+        params: { etchant: "RIE_poly", seconds: s.etch("RIE_poly", s.L(0.14)), anisotropy: 0.95 },
+      },
+      { type: "strip" },
+      {
+        type: "etch",
+        params: { etchant: "BOE", seconds: s.etch("BOE", s.L(0.035)) },
+        note: "게이트 밖 산화막을 벗겨 소스/드레인 실리콘을 연다",
+      },
+      {
+        type: "implant",
+        params: { species: "As", rp: s.L(0.05), drp: 1.5, dose: 2 },
+        note:
+          "마스크가 없다. 게이트가 스스로 이온을 막아 채널이 자동으로 정렬된다 — " +
+          "한쪽은 커패시터로, 다른 쪽은 비트라인으로 이어진다",
+      },
+      { type: "anneal", params: { temperature: 1000, seconds: 1200 } },
+
+      /* ----------------------------------------------------------- 배선 (BEOL) */
+      {
+        type: "deposit",
+        params: { material: "SiO2", thickness: s.L(0.2), method: "LPCVD", coverage: 1 },
+        note: "층간 절연막. 소자와 배선을 떼어 놓는다",
+      },
+      {
+        type: "cmp",
+        params: { amount: s.L(0.12), slurry: "slurry_oxide" },
+        note: "평탄화. 울퉁불퉁한 위에는 금속 선을 못 긋는다",
+      },
+      {
+        type: "prCoat",
+        params: { thickness: s.L(0.2), planarization: 1 },
+        note: "두껍게 바른다 — 컨택트 식각이 깊어서 얇게 바르면 도중에 PR이 다 탄다",
+      },
+      { type: "expose", mask: "ct" },
+      { type: "develop", params: { tone: "positive" } },
+      {
+        type: "etch",
+        params: { etchant: "RIE_oxide", seconds: s.etch("RIE_oxide", s.L(0.22)), anisotropy: 0.97 },
+        note:
+          "컨택트 홀. 실리콘까지 닿아야 한다 — 시간을 줄이면 안 닿아 선이 끊기고, " +
+          "늘리면 PR이 먼저 타 버린다. 그 사이가 좁다",
+      },
+      { type: "strip" },
+      {
+        type: "deposit",
+        params: { material: "TiN", thickness: s.L(0.02), method: "ALD", coverage: 1 },
+        note: "배리어. 텅스텐과 실리콘이 직접 닿아 섞이는 것을 막는다",
+      },
+      {
+        type: "deposit",
+        params: { material: "W", thickness: s.L(0.14), method: "LPCVD", coverage: 1 },
+        note: "플러그를 채운다. 좁고 깊은 구멍을 메우는 데는 텅스텐이 낫다",
+      },
+      {
+        type: "cmp",
+        params: { amount: s.L(0.15), slurry: "slurry_tungsten" },
+        note: "산화막 위 금속만 걷어낸다. 구멍 속에 든 것만 남아 플러그가 된다",
+      },
+      {
+        type: "deposit",
+        params: { material: "Al", thickness: s.L(0.09), method: "sputter", coverage: -1 },
+      },
+      { type: "prCoat", params: { thickness: s.L(0.09), planarization: 1 } },
+      { type: "expose", mask: "bl", note: "이 선이 비트라인 — 담긴 것을 읽어 가는 선이다" },
+      { type: "develop", params: { tone: "negative" } },
+      {
+        type: "etch",
+        params: { etchant: "RIE_metal", seconds: s.etch("RIE_metal", s.L(0.13)), anisotropy: 0.9 },
+        note: "여기까지가 셀 하나다. 커패시터 - 트랜지스터 - 플러그 - 비트라인이 한 줄로 이어진다",
+      },
+      { type: "strip" },
+    ],
+    [dt, wl, ct, bl],
+  );
+}
+
+/**
  * ⑤ MOSFET 전류 — 같은 규칙으로 전류가 흐르는지 본다.
  *
  * NMOS 예제와 공정은 거의 같지만 둘이 다르다:
@@ -495,6 +700,12 @@ export const EXAMPLES: ExampleRecipe[] = [
       "웰 둘·게이트·콘택·배선 2층까지 93단계 — 무겁습니다(끝까지 약 1분, 메모리 600MB)",
     build: fromFile(cmosJson),
     heavy: true,
+  },
+  {
+    id: "dram",
+    title: "DRAM 셀",
+    summary: "커패시터를 땅속에 묻고, 트랜지스터를 세우고, 컨택트를 파서 배선까지 올린다",
+    build: dramCell,
   },
   {
     id: "mosfet_iv",
