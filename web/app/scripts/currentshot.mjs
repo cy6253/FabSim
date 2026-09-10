@@ -22,6 +22,11 @@ const log = (m) => console.log(m);
 
 await p.goto(URL, { waitUntil: "domcontentloaded" });
 await p.waitForTimeout(2500);
+// 처음 온 브라우저에는 안내 카드가 먼저 뜬다. 이걸 안 닫으면 그 뒤 클릭이
+// 전부 카드에 막힌다 — 카드는 이 스크립트보다 나중에 생겼다.
+const card = p.locator(".modal-box.welcome");
+if (await card.count()) await card.locator("button").last().click().catch(() => {});
+await p.waitForTimeout(400);
 const hint = p.locator(".hintbar button");
 if (await hint.count()) await hint.first().click().catch(() => {});
 

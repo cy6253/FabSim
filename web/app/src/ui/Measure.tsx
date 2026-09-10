@@ -232,7 +232,7 @@ export function Measure(p: {
         <p className="voidline">
           {m.ms >= 1000 ? `${(m.ms / 1000).toFixed(1)}초` : `${m.ms}ms`} · 공핍 반폭{" "}
           {m.depletionW.toFixed(1)}복셀
-          {!m.converged && " · 일부 점이 끝까지 수렴하지 않았습니다 — 누설이 실제보다 크게 나옵니다"}
+          {!m.converged && " · 일부 점이 끝까지 수렴하지 않았습니다 — 작은 값일수록 못 믿습니다"}
         </p>
       )}
 
@@ -389,14 +389,29 @@ function IVChart(p: { points: MeasurePoint[]; readId: string; label: string }) {
   const a = Math.abs(p.points[0].currents[p.readId] ?? 0);
   const b = Math.abs(p.points[p.points.length - 1].currents[p.readId] ?? 0);
   const ratio = a > 0 && b > 0 ? (b > a ? b / a : a / b) : 0;
+  /*
+   * 한쪽 끝이 **정확히** 0인 경우가 생긴다 — 그 전압에서는 그 전극에서
+   * 다른 전극으로 이어진 길이 아예 없다는 뜻이다(문턱 아래의 MOSFET이 그렇다).
+   * 비를 내면 0으로 나누게 되니 "—배"라는 빈 말이 찍혔다. 0이 뜻을 가진
+   * 값이므로 그대로 말해 주는 편이 낫다.
+   */
+  const oneEndZero = (a === 0) !== (b === 0);
   const anyNeg = p.points.some((q) => (q.currents[p.readId] ?? 0) < 0);
 
   return (
     <div className="ivchart">
       <canvas ref={ref} />
       <p className="voidline">
-        <b>{p.label}</b> 전류 · 로그 여섯 자릿수 · 양끝 비{" "}
-        <b>{ratio > 0 ? ratio.toLocaleString(undefined, { maximumFractionDigits: 0 }) : "—"}배</b>
+        <b>{p.label}</b> 전류 · 로그 여섯 자릿수 ·{" "}
+        {ratio > 0 ? (
+          <>
+            양끝 비 <b>{ratio.toLocaleString(undefined, { maximumFractionDigits: 0 })}배</b>
+          </>
+        ) : oneEndZero ? (
+          <b>한쪽 끝이 정확히 0 — 그 전압에서는 이어진 길이 없습니다</b>
+        ) : (
+          <b>양끝 다 0 — 어느 전압에서도 길이 없습니다</b>
+        )}
         {anyNeg && " · 속이 빈 점은 전류가 반대로 흐른 곳입니다"}
       </p>
     </div>
