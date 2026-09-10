@@ -169,7 +169,7 @@ export interface MaterialTable {
   exposedForm: Int32Array;
   /** 노광 전 형태 (-1 없음). 현상 후 되돌릴 때 쓴다. */
   unexposedForm: Int32Array;
-  /** 레지스트인가 — PR 제거가 이 표를 본다. */
+  /** PR인가 — PR 제거가 이 표를 본다. */
   isResist: Uint8Array;
   /**
    * 전기 전도도 [임의 단위]. 전류 계산에만 쓴다.

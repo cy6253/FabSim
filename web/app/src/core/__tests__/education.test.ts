@@ -145,9 +145,9 @@ describe("진단 — 문제를 잡아낸다", () => {
     ).toEqual([]);
   });
 
-  it("주입이 레지스트에 들어간 몫을 알려 준다", () => {
+  it("주입이 PR에 들어간 몫을 알려 준다", () => {
     /*
-     * 레지스트가 이온을 막는 것이 마스크의 원리다. 도즈가 레지스트에 앉는 것은
+     * PR이 이온을 막는 것이 마스크의 원리다. 도즈가 PR에 앉는 것은
      * 고장이 아니라 **작동하는 모습**인데, 화면에서는 "주입은 됐다는데 PR을
      * 벗기니 아무것도 없다"로만 보인다 — PR 제거가 그 자리의 도펀트를 같이
      * 걷어 가기 때문이다. 물리는 맞고 말해 주지 않는 것이 문제였다.
@@ -184,9 +184,9 @@ describe("진단 — 문제를 잡아낸다", () => {
     const frames = ex.run(leaf);
     const chain = chainTo(p, leaf).filter((n) => !NODE_SPEC_BY_TYPE[n.type]?.asset);
     const d = analyze(frames, chain, ex.library).find((x) => x.kind === "implant-into-resist");
-    expect(d, "레지스트가 다 막았으면 짚어야 한다").toBeDefined();
+    expect(d, "PR이 다 막았으면 짚어야 한다").toBeDefined();
     expect(d!.severity, "웨이퍼에 하나도 안 닿았으면 경고다").toBe("warn");
-    expect(d!.title).toMatch(/레지스트에 들어갔습니다/);
+    expect(d!.title).toMatch(/PR에 들어갔습니다/);
   });
 
   it("실행 오류가 몇 단계인지 말해 준다", () => {
@@ -233,7 +233,7 @@ describe("진단 — 문제를 잡아낸다", () => {
     expect(noop!.advice).not.toMatch(/1복셀 미만/);
   });
 
-  it("레지스트가 식각 중 소모되면 오류로 올린다", () => {
+  it("PR이 식각 중 소모되면 오류로 올린다", () => {
     const { diags } = runWithDiagnostics("trench", (p) => {
       // 식각을 아주 길게 — PR이 먼저 없어진다.
       const et = p.nodes.find((n) => n.type === "etch")!;
@@ -434,7 +434,7 @@ describe("측정 도구", () => {
     expect(shallow, "등방 식각은 마스크 아래로 파고든다").toBeGreaterThan(steep + 4);
   });
 
-  it("PR이 남아 있는 단계에서는 레지스트 소모 경고가 없다", () => {
+  it("PR이 남아 있는 단계에서는 PR 소모 경고가 없다", () => {
     const { diags } = runWithDiagnostics("locos");
     const early = diags.filter((d) => d.kind === "resist-consumed");
     expect(early).toEqual([]);

@@ -13,13 +13,13 @@ import { ambient } from "../connectivity";
 import { columnTop } from "../measure";
 
 /**
- * 라이브러리에서 코팅에 쓸 레지스트를 고른다 — 노광되는 형태가 있는 첫 레지스트.
- * 레지스트가 여러 개인 라이브러리라면 호출자가 명시적으로 넘긴다.
+ * 라이브러리에서 코팅에 쓸 PR을 고른다 — 노광되는 형태가 있는 첫 PR.
+ * PR이 여러 개인 라이브러리라면 호출자가 명시적으로 넘긴다.
  */
 export function defaultResist(s: Sim): number {
   const { isResist, exposedForm, count } = s.lib.mat;
   for (let i = 0; i < count; i++) if (isResist[i] && exposedForm[i] >= 0) return i;
-  throw new Error("라이브러리에 노광 가능한 레지스트가 없습니다");
+  throw new Error("라이브러리에 노광 가능한 PR이 없습니다");
 }
 
 /**
@@ -81,7 +81,7 @@ export function opExpose(
         const i = at(s, x, y, z),
           m = mat[i];
         const beh = exposure[m];
-        if (beh === EXP_TRANSPARENT) continue; // 진공, 이미 노광된 레지스트
+        if (beh === EXP_TRANSPARENT) continue; // 진공, 이미 노광된 PR
         if (beh === EXP_RESIST) { mat[i] = exposedForm[m]; n++; }
         else break; // 불투명 — 오버행 그림자가 여기서 생긴다
       }
@@ -104,7 +104,7 @@ export function opDevelop(
     if (positive && unexposedForm[m] >= 0) { mat[i] = EMPTY; n++; }
     else if (!positive && exposedForm[m] >= 0) { mat[i] = EMPTY; n++; }
   }
-  // 남은 노광 레지스트는 원래 형태로 되돌린다 — 이후 공정에서 구분할 이유가 없다.
+  // 남은 노광 PR은 원래 형태로 되돌린다 — 이후 공정에서 구분할 이유가 없다.
   for (let i = 0; i < s.N; i++) {
     const back = unexposedForm[mat[i]];
     if (back >= 0) mat[i] = back;

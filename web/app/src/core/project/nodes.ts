@@ -220,7 +220,7 @@ export const NODE_SPECS: NodeSpec[] = [
     label: "PR 제거",
     category: "리소그래피",
     params: [],
-    teaches: "레지스트만 걷어낸다",
+    teaches: "PR만 걷어낸다",
   },
   {
     type: "cmp",

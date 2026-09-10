@@ -431,9 +431,9 @@ describe("도핑 — 파이썬이 확인한 주장을 TS가 재현한다", () =>
     expect(Math.abs(after.m0 / before.m0 - 1)).toBeLessThan(0.001);
   });
 
-  it("도펀트는 금속·레지스트 속으로 거의 안 간다", () => {
-    // 표가 금속·레지스트·실리사이드까지 전부 1로 두고 있어서, 도펀트가 텅스텐과
-    // 레지스트 속을 실리콘과 **같은 속도로** 퍼졌다. 확산 장벽이 산화막·질화막에만
+  it("도펀트는 금속·PR 속으로 거의 안 간다", () => {
+    // 표가 금속·PR·실리사이드까지 전부 1로 두고 있어서, 도펀트가 텅스텐과
+    // PR 속을 실리콘과 **같은 속도로** 퍼졌다. 확산 장벽이 산화막·질화막에만
     // 있었던 셈이다.
     const kindOf = (id: string) => DEFAULT_LIBRARY.mat.kind[DEFAULT_LIBRARY.mat.index[id]];
     const facOf = (id: string) => DEFAULT_LIBRARY.mat.diffusionFactor[DEFAULT_LIBRARY.mat.index[id]];
@@ -796,7 +796,7 @@ describe("좌우 대칭 — 대칭인 것을 넣으면 대칭인 것이 나와�
   });
 });
 
-describe("하드마스크 — 레지스트가 못 버티는 식각을 대신 받는다", () => {
+describe("하드마스크 — PR이 못 버티는 식각을 대신 받는다", () => {
   /** 실리콘 위 두께 10 마스크막에 실리콘 RIE를 걸고, 남은 비율을 돌려준다. */
   function survives(matId: string, seconds: number) {
     const NX = 40, NY = 8, NZ = 50, T = 10;
@@ -814,13 +814,13 @@ describe("하드마스크 — 레지스트가 못 버티는 식각을 대신 받
     return left / (NX * NY * T);
   }
 
-  it("긴 식각에서 레지스트는 사라지고 하드마스크는 남는다", () => {
+  it("긴 식각에서 PR은 사라지고 하드마스크는 남는다", () => {
     // 이게 하드마스크가 있는 이유 전부다. 같은 두께, 같은 식각에서 60초면
-    // 레지스트는 흔적도 없고 탄소·질화막·산화막은 대부분 살아 있다.
-    expect(survives("PR", 60), "레지스트").toBe(0);
+    // PR은 흔적도 없고 탄소·질화막·산화막은 대부분 살아 있다.
+    expect(survives("PR", 60), "PR").toBe(0);
     for (const id of ["aC", "SiON", "Si3N4", "SiO2", "TiN"])
       expect(survives(id, 60), `${id}`).toBeGreaterThan(0.5);
-    // 짧은 식각에서는 레지스트도 버틴다 — 하드마스크가 늘 필요한 것은 아니다.
+    // 짧은 식각에서는 PR도 버틴다 — 하드마스크가 늘 필요한 것은 아니다.
     expect(survives("PR", 10)).toBeGreaterThan(0.5);
   });
 });

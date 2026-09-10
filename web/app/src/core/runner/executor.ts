@@ -88,9 +88,9 @@ export interface Frame {
   /** 컬럼별로 이 단계가 더한 두께. 증착의 실측 커버리지를 여기서 낸다. */
   addedPerColumn?: { top: number; min: number; median: number };
   /**
-   * 이번 주입이 레지스트에 앉힌 몫 (0~1).
+   * 이번 주입이 PR에 앉힌 몫 (0~1).
    *
-   * 레지스트가 이온을 막는 것이 마스크의 원리다. 그런데 화면에서는 그게 "주입은
+   * PR이 이온을 막는 것이 마스크의 원리다. 그런데 화면에서는 그게 "주입은
    * 됐다는데 PR을 벗기니 아무것도 없다"로만 보인다 — 물리는 맞고 말해 주지
    * 않는 것이 문제라, 진단이 이 값을 읽어 짚어 준다.
    */
@@ -277,7 +277,7 @@ export class Executor {
   private maskCache = new Map<string, Uint8Array>();
   /** 이 갈래에서 주입이 한 번이라도 있었는가. 없으면 산화가 어닐을 건너뛴다. */
   private doped = false;
-  /** 방금 돈 주입이 레지스트에 앉힌 몫. 프레임에 실어 진단으로 넘긴다. */
+  /** 방금 돈 주입이 PR에 앉힌 몫. 프레임에 실어 진단으로 넘긴다. */
   private lastImplantInResist = 0;
   /**
    * 실행기가 매 단계 쓰는 N바이트 버퍼들.

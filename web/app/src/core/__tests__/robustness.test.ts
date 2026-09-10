@@ -126,8 +126,8 @@ describe("edge", () => {
       { type: "prCoat", params: { thickness: 6, planarization: 1 } },
       { type: "etch", params: { etchant: "RIE_silicon", seconds: 60, anisotropy: 0.9 } },
     ]));
-    // 레지스트가 식각 도중 다 없어지는 것은 **오류**로 짚어야 한다.
-    const burnt = run("레지스트를 다 태우는 식각", build("PR소모", g, [
+    // PR이 식각 도중 다 없어지는 것은 **오류**로 짚어야 한다.
+    const burnt = run("PR을 다 태우는 식각", build("PR소모", g, [
       { type: "substrate", params: { material: "Si", thickness: 20 } },
       { type: "prCoat", params: { thickness: 3, planarization: 1 } },
       { type: "etch", params: { etchant: "RIE_silicon", seconds: 300, anisotropy: 0.9 } },
