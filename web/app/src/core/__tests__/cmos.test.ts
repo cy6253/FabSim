@@ -187,6 +187,40 @@ describe("CMOS 인버터 예제", () => {
       }
   });
 
+  it("인버터가 인버터로 동작한다", () => {
+    /*
+     * 입력을 낮추면 PMOS가 켜져 VDD에서 OUT으로 전류가 흐르고, 올리면 꺼진다.
+     *
+     * 이걸 못 박는 이유는 **한 번 무너진 적이 있어서**다. LDD 도즈가 0.1일 때
+     * 스페이서 아래 확장 영역이 드레인 역바이어스에 통째로 공핍돼, 채널은
+     * 멀쩡히 켜지는데 드레인까지 두 칸이 끊겨 있었다(x234-235, σ가 정확히 0).
+     * 화면으로는 아무 표가 안 나고, 전류만 말이 안 되는 값으로 나왔다.
+     *
+     * 그래서 여기서 보는 것은 전류의 크기가 아니라 **셋의 관계**다: 방향이
+     * 맞는가, 들어간 만큼 나오는가, 껐을 때 실제로 꺼지는가.
+     */
+    const leaf = defaultLeaf(p)!;
+    const upTo = frames.length - 1;
+    const one = ex.measure({ leaf, upTo, points: 1 });
+    const id = (n: string) => one.electrodes.find((e) => e.name === n)!.nodeId;
+    const r = ex.measure({ leaf, upTo, sweepId: id("IN"), from: 0, to: 1.8, points: 2, sweeps: 400 });
+    const [on, off] = r.points;
+    const vdd = (q: typeof on) => q.currents[id("VDD")];
+    const out = (q: typeof on) => q.currents[id("OUT")];
+    console.log(
+      `IN=0 VDD ${vdd(on).toExponential(2)} OUT ${out(on).toExponential(2)} (불균형 ${on.imbalance.toFixed(3)}) · ` +
+        `IN=1.8 VDD ${vdd(off).toExponential(2)}`,
+    );
+
+    // 켜진 쪽: VDD로 들어가 OUT으로 나온다.
+    expect(vdd(on), "PMOS가 켜져 VDD에서 전류가 들어온다").toBeGreaterThan(0);
+    expect(out(on), "그 전류가 OUT으로 나간다").toBeLessThan(0);
+    // 들어간 만큼 나온다 — 이게 어긋나면 어딘가로 새는 것이다.
+    expect(on.imbalance, "키르히호프").toBeLessThan(0.2);
+    // 껐을 때 실제로 꺼진다.
+    expect(Math.abs(vdd(off)) / Math.abs(vdd(on)), "on/off").toBeLessThan(0.01);
+  }, 240000);
+
   it("웨이퍼가 격자 천장에 안 닿는다", () => {
     // 닿으면 그 뒤 증착·산화가 조용히 아무 일도 안 한다.
     expect(frames[frames.length - 1].topOccupied).toBe(0);
