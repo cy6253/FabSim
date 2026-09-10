@@ -191,6 +191,14 @@
       "teaches": "STI — 질화막에서 멈춘다"
     },
     {
+      "id": "slurry_nitride",
+      "name": "질화막 슬러리",
+      "baseRate": 1.0,
+      "removal": { "Si3N4": 1.0, "SiON": 0.85, "SiO2": 0.12, "polySi": 0.3, "Si": 0.3, "W": 0.15, "aC": 0.5 },
+      "stopOn": ["SiO2"],
+      "teaches": "산화막 슬러리의 반대 — 질화막만 걷어내고 산화막에서 멈춘다"
+    },
+    {
       "id": "slurry_tungsten",
       "name": "텅스텐 슬러리",
       "baseRate": 1.0,

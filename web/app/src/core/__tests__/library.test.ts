@@ -12,6 +12,7 @@ import {
   resolveMaterials,
   selectivityOf,
   stopLayersOf,
+  removalOf,
   silicideOf,
   EXP_TRANSPARENT,
   EXP_RESIST,
@@ -247,6 +248,18 @@ describe("하드마스크 — 재질만 있고 쓸 수 없으면 안 된다", ()
       const best = Math.max(...L.proc.slurries.map((s2) => s2.removal[id] ?? 0));
       expect(best, `${id}를 연마할 슬러리`).toBeGreaterThan(0);
     }
+  });
+
+  it("질화막 슬러리는 산화막 슬러리의 거울이다", () => {
+    // 한쪽은 산화막을 갈다 질화막에서 멈추고, 다른 쪽은 정반대다. 이 대칭이
+    // 있어야 STI와 그 역상(질화막을 걷어내는 쪽)을 같은 표로 설명할 수 있다.
+    expect(stopLayersOf(L, "slurry_oxide")).toEqual({ [NIT]: 1 });
+    expect(stopLayersOf(L, "slurry_nitride")).toEqual({ [OX]: 1 });
+
+    const ox = removalOf(L, "slurry_oxide");
+    const ni = removalOf(L, "slurry_nitride");
+    expect(ox[OX] / ox[NIT], "산화막 슬러리의 선택비").toBeGreaterThan(5);
+    expect(ni[NIT] / ni[OX], "질화막 슬러리의 선택비").toBeGreaterThan(5);
   });
 
   it("공정 표가 가리키는 재질은 전부 존재한다", () => {
