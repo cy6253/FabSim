@@ -28,7 +28,7 @@ import {
   opSubstrate, opDeposit, opEtch, opPRCoat, opExpose, opDevelop,
   opStrip, opCMP, opImplant, opAnneal, annealPlan, opOxidize, opSilicide,
   dopantFollowsMaterial,
-  solveCurrent, terminalCurrent, currentDensity, electrodeCells, DEFAULT_KNOBS,
+  solveCurrent, terminalCurrent, deadEndTerminals, currentDensity, electrodeCells, DEFAULT_KNOBS,
   type CurrentResult, type ElectrodeReach,
 } from "../ops";
 import { NODE_SPEC_BY_TYPE } from "../project/nodes";
@@ -810,9 +810,18 @@ export class Executor {
       });
       seed = r.V;
       field = r;
+      /*
+       * 어디에도 안 이어진 전극은 **재기 전에** 0으로 못 박는다.
+       *
+       * 게이트가 그렇다 — 산화막 너머로는 갈 데가 없다. 그래도 재면 반복이
+       * 남긴 찌꺼기가 닿는 면 수만큼 곱해져 큰 수가 되고, 그 가짜가 제일 큰
+       * 값이 되면서 키르히호프 검산까지 통째로 망가진다(불균형 100%).
+       */
+      const dead = deadEndTerminals(this.sim, r.sigma, els.map((q) => q.cells));
       const currents: Record<string, number> = {};
       for (let q = 0; q < els.length; q++)
-        currents[els[q].nodeId] = els[q].cells.length ? terminalCurrent(this.sim, r, els[q].cells) : 0;
+        currents[els[q].nodeId] =
+          els[q].cells.length && !dead[q] ? terminalCurrent(this.sim, r, els[q].cells) : 0;
       let sum = 0, big = 0;
       for (const q of els) {
         const c = currents[q.nodeId];

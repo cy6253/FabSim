@@ -10,7 +10,7 @@
 import { describe, it, expect } from "vitest";
 import { createSim, at, type Sim } from "../grid";
 import {
-  solveCurrent, terminalCurrent, currentDensity, electrodeCells,
+  solveCurrent, terminalCurrent, deadEndTerminals, currentDensity, electrodeCells,
   DEFAULT_KNOBS, type Electrode,
 } from "../ops/current";
 
@@ -278,5 +278,66 @@ describe("전류 — 하나의 규칙에서 세 소자가 나온다", () => {
     expect(on).toBeGreaterThan(mid);
     expect(mid).toBeGreaterThan(off);
     expect(on / Math.max(off, 1e-30)).toBeGreaterThan(50);
+  });
+});
+
+/**
+ * 막다른 전극 — 갈 데가 없으면 전류도 없다.
+ *
+ * 반복으로 푸는 한 이런 자리에는 늘 찌꺼기가 남는다. 그 자체는 작은데, 닿는
+ * 면이 많으면 합쳐져서 큰 수가 된다 — CMOS 예제의 게이트에서 폴리의 전위가
+ * 1mV 어긋난 것이 면 2,352개에 곱해져 0.93으로 찍혔다. 참값은 정확히 0이다.
+ *
+ * 그게 물리 이전에 **방정식**이라는 것이 요점이다. fillSigma가 문턱 아래 σ를
+ * 정확히 0으로 만들고 스텐실은 양쪽이 다 0보다 클 때만 두 칸을 잇는다. 그러니
+ * σ>0 그래프에서 안 이어진 전극은 정확해에서 전류가 0이다.
+ */
+describe("막다른 전극", () => {
+  it("산화막 위에 뜬 금속판은 전류가 정확히 0이다", () => {
+    // 실리콘 막대 하나 + 그 위 산화막 + 그 위에 뜬 금속판(MOS 커패시터).
+    const s = createSim(24, 6, 12);
+    const mat = new Uint8Array(s.N);
+    const conc = fields(s);
+    const don = DONOR(s);
+    box(s, mat, 0, 24, 0, 6, 0, 4, MAT(s, "Si"), { field: conc[don], value: 1 });
+    box(s, mat, 0, 24, 0, 6, 4, 6, MAT(s, "SiO2"));
+    box(s, mat, 8, 16, 0, 6, 6, 8, MAT(s, "Metal"));
+
+    const left: Electrode = { cells: cellsOf(s, 0, 1, 0, 6, 0, 4), volts: 0 };
+    const right: Electrode = { cells: cellsOf(s, 23, 24, 0, 6, 0, 4), volts: 1 };
+    const gate: Electrode = { cells: cellsOf(s, 8, 16, 0, 6, 6, 8), volts: 1 };
+    const r = run(s, mat, conc, [left, right, gate]);
+
+    const dead = deadEndTerminals(s, r.sigma, [left.cells, right.cells, gate.cells]);
+    expect(dead, "막대 양 끝은 서로 이어져 있고 게이트만 떠 있다").toEqual([false, false, true]);
+
+    /*
+     * 여기서 못 박는 것은 **판정**이지 찌꺼기의 크기가 아니다. 이만한 격자는
+     * 잘 수렴해서 날것으로 재도 이미 0이 나온다 — 찌꺼기가 눈에 띄는 값이
+     * 되려면 CMOS 예제처럼 닿는 면이 수천 개여야 한다. 그러니 이 검사는
+     * "누가 막다른 골목인가"를 지키고, 크기 쪽은 예제 검사가 본다.
+     */
+    const raw = terminalCurrent(s, r, gate.cells);
+    const bar = Math.abs(terminalCurrent(s, r, left.cells));
+    expect(bar, "막대에는 실제로 전류가 흐른다").toBeGreaterThan(0);
+    console.log(`막대 ${bar.toExponential(2)} · 게이트 날것 ${raw.toExponential(2)}`);
+  });
+
+  it("이어져 있으면 0으로 만들지 않는다", () => {
+    // 같은 구조에서 산화막을 걷어내 금속판을 막대에 직접 붙인다.
+    const s = createSim(24, 6, 12);
+    const mat = new Uint8Array(s.N);
+    const conc = fields(s);
+    const don = DONOR(s);
+    box(s, mat, 0, 24, 0, 6, 0, 4, MAT(s, "Si"), { field: conc[don], value: 1 });
+    box(s, mat, 8, 16, 0, 6, 4, 6, MAT(s, "Metal"));
+
+    const left: Electrode = { cells: cellsOf(s, 0, 1, 0, 6, 0, 4), volts: 0 };
+    const right: Electrode = { cells: cellsOf(s, 23, 24, 0, 6, 0, 4), volts: 1 };
+    const pad: Electrode = { cells: cellsOf(s, 8, 16, 0, 6, 4, 6), volts: 0.5 };
+    const r = run(s, mat, conc, [left, right, pad]);
+    const dead = deadEndTerminals(s, r.sigma, [left.cells, right.cells, pad.cells]);
+    expect(dead, "셋 다 같은 덩어리에 있다").toEqual([false, false, false]);
+    expect(Math.abs(terminalCurrent(s, r, pad.cells)), "붙였으니 실제로 흐른다").toBeGreaterThan(0);
   });
 });

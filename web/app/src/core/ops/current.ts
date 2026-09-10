@@ -809,6 +809,63 @@ export function solveCurrent(
   };
 }
 
+/**
+ * 어느 전극이 **막다른 골목**인가 — 다른 전극에 이어져 있지 않은가.
+ *
+ * σ가 0인 칸은 스텐실이 아예 안 잇는다(fillSigma가 문턱 아래를 정확히 0으로
+ * 만들고, 면 전도도는 양쪽이 다 0보다 커야 생긴다). 그러니 `σ > 0`으로 이어진
+ * 덩어리는 **솔버가 푸는 연립방정식 그 자체**다.
+ *
+ * 그 그래프에서 다른 전극에 못 닿는 전극은, 정확해에서 단자 전류가 0이다 —
+ * 흘러 나갈 곳이 없으니 물리 이전에 방정식이 그렇다. 그런데 반복으로 푸는 한
+ * 그 자리에는 늘 찌꺼기가 남고, 닿는 면이 많으면 그 찌꺼기가 합쳐져 큰 값이
+ * 된다. CMOS 예제의 게이트가 그랬다 — 폴리의 전위가 1mV 어긋난 것이 면
+ * 2,352개에 곱해져 0.93으로 찍혔다. 참값은 0이다.
+ *
+ * 재는 값이 0인지 아닌지는 **바이어스마다 다르다** — 채널이 열리면 이어지고
+ * 닫히면 끊긴다. 그래서 스윕의 점마다 다시 본다.
+ */
+export function deadEndTerminals(
+  s: Sim, sigma: Float32Array, cells: Int32Array[],
+): boolean[] {
+  const N = s.N;
+  const label = new Int32Array(N).fill(-1);
+  const stack: number[] = [];
+  let next = 0;
+  // σ>0 인 칸들의 연결 성분에 번호를 매긴다. 전극 칸에서 출발하면 충분하다 —
+  // 전극이 안 닿는 덩어리는 어차피 답에 안 쓰인다.
+  for (const cs of cells)
+    for (let t = 0; t < cs.length; t++) {
+      const i = cs[t];
+      if (sigma[i] <= 0 || label[i] >= 0) continue;
+      const id = next++;
+      label[i] = id;
+      stack.push(i);
+      while (stack.length) {
+        const q = stack.pop()!;
+        forEachNeighbor(s, q, (j) => {
+          if (sigma[j] > 0 && label[j] < 0) { label[j] = id; stack.push(j); }
+        });
+      }
+    }
+  // 성분마다 어떤 전극이 올라타 있는가
+  const owners: Set<number>[] = Array.from({ length: next }, () => new Set<number>());
+  cells.forEach((cs, e) => {
+    for (let t = 0; t < cs.length; t++) {
+      const l = label[cs[t]];
+      if (l >= 0) owners[l].add(e);
+    }
+  });
+  return cells.map((cs) => {
+    for (let t = 0; t < cs.length; t++) {
+      const l = label[cs[t]];
+      // 나 말고 다른 전극이 같은 덩어리에 있으면 막다른 골목이 아니다.
+      if (l >= 0 && owners[l].size > 1) return false;
+    }
+    return true;
+  });
+}
+
 /** 한 전극에서 빠져나가는 총 전류. */
 export function terminalCurrent(
   s: Sim, r: CurrentResult, cells: Int32Array,
