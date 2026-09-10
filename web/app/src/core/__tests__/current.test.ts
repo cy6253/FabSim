@@ -10,7 +10,7 @@
 import { describe, it, expect } from "vitest";
 import { createSim, at, type Sim } from "../grid";
 import {
-  solveCurrent, terminalCurrent, deadEndTerminals, currentDensity, electrodeCells,
+  solveCurrent, terminalCurrent, deadEndTerminals, conductingMask, currentDensity, electrodeCells,
   DEFAULT_KNOBS, type Electrode,
 } from "../ops/current";
 
@@ -321,6 +321,44 @@ describe("막다른 전극", () => {
     const bar = Math.abs(terminalCurrent(s, r, left.cells));
     expect(bar, "막대에는 실제로 전류가 흐른다").toBeGreaterThan(0);
     console.log(`막대 ${bar.toExponential(2)} · 게이트 날것 ${raw.toExponential(2)}`);
+  });
+
+  it("떠 있는 조각에는 전류밀도를 안 그린다", () => {
+    /*
+     * 전극 둘에 안 이어진 덩어리는 정상 상태에서 아무것도 지나갈 수 없다.
+     * 그래도 잔차가 남고, |J| 그림은 **로그 여섯 자릿수**라 그 잔차가 봉우리가
+     * 되면 진짜 전류가 통째로 검게 밀린다.
+     *
+     * CMOS에서 실제로 그랬다. 배선까지 안 이어진 게이트 실리사이드 조각이
+     * 2.54e-2로 찍혀 눈금을 잡았고, 진짜 전류(8.9e-5)가 280배 아래로 밀렸다.
+     */
+    const s = createSim(24, 6, 12);
+    const mat = new Uint8Array(s.N);
+    const conc = fields(s);
+    const don = DONOR(s);
+    box(s, mat, 0, 24, 0, 6, 0, 4, MAT(s, "Si"), { field: conc[don], value: 1 });
+    box(s, mat, 0, 24, 0, 6, 4, 6, MAT(s, "SiO2"));
+    box(s, mat, 8, 16, 0, 6, 6, 8, MAT(s, "Metal"));   // 산화막 위에 뜬 조각
+
+    const left: Electrode = { cells: cellsOf(s, 0, 1, 0, 6, 0, 4), volts: 0 };
+    const right: Electrode = { cells: cellsOf(s, 23, 24, 0, 6, 0, 4), volts: 1 };
+    const island: Electrode = { cells: cellsOf(s, 8, 16, 0, 6, 6, 8), volts: 1 };
+    const r = run(s, mat, conc, [left, right, island]);
+
+    const flows = conductingMask(s, r.sigma, [left.cells, right.cells, island.cells]);
+    // 막대는 흐르는 곳, 뜬 조각은 아니다.
+    expect(flows[at(s, 12, 3, 2)], "막대 한복판").toBe(1);
+    expect(flows[at(s, 12, 3, 7)], "뜬 금속 조각").toBe(0);
+
+    // 그 규칙을 |J|에 적용하면 조각이 지워진다.
+    const J = currentDensity(s, r);
+    let barJ = 0, islandJ = 0;
+    for (let i = 0; i < J.length; i++) {
+      if (!flows[i]) { islandJ = Math.max(islandJ, J[i]); J[i] = 0; }
+      else barJ = Math.max(barJ, J[i]);
+    }
+    expect(barJ, "막대에는 흐른다").toBeGreaterThan(0);
+    console.log(`막대 |J| ${barJ.toExponential(2)} · 지운 조각 |J| ${islandJ.toExponential(2)}`);
   });
 
   it("이어져 있으면 0으로 만들지 않는다", () => {

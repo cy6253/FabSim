@@ -44,6 +44,7 @@ export {
   terminalCurrent,
   currentDensity,
   deadEndTerminals,
+  conductingMask,
   electrodeCells,
   netDoping,
   DEFAULT_KNOBS,

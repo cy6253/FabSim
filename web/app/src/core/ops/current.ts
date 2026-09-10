@@ -958,6 +958,54 @@ export function deadEndTerminals(
   });
 }
 
+/**
+ * 전류가 **지나갈 수 있는** 칸인가 — 전극 둘에 이어져 있는가.
+ *
+ * `deadEndTerminals`와 같은 규칙을 칸 단위로 편 것이다. 정상 상태에서 전류는
+ * 들어온 곳과 나가는 곳이 있어야 흐른다. σ>0로 이어진 덩어리가 전극을 하나
+ * 이하로 품고 있으면 그 덩어리 안에서는 아무것도 지나갈 수 없다.
+ *
+ * 이걸 안 걸러서 실제로 그림이 망가졌다. CMOS에서 배선까지 안 이어진 게이트
+ * 실리사이드 조각(816칸)이 떠 있었는데, 거기 남은 잔차가 |J| 2.5e-2로 찍혀
+ * **색 눈금의 봉우리**가 됐다. 로그 여섯 자릿수라 진짜 전류가 그보다 백만 배
+ * 아래로 밀려 화면이 통째로 검게 나왔다.
+ */
+export function conductingMask(
+  s: Sim, sigma: Float32Array, cells: Int32Array[],
+): Uint8Array {
+  const N = s.N;
+  const label = new Int32Array(N).fill(-1);
+  const stack: number[] = [];
+  let next = 0;
+  for (const cs of cells)
+    for (let t = 0; t < cs.length; t++) {
+      const i = cs[t];
+      if (sigma[i] <= 0 || label[i] >= 0) continue;
+      const idx = next++;
+      label[i] = idx;
+      stack.push(i);
+      while (stack.length) {
+        const q = stack.pop()!;
+        forEachNeighbor(s, q, (j) => {
+          if (sigma[j] > 0 && label[j] < 0) { label[j] = idx; stack.push(j); }
+        });
+      }
+    }
+  const owners: Set<number>[] = Array.from({ length: next }, () => new Set<number>());
+  cells.forEach((cs, e) => {
+    for (let t = 0; t < cs.length; t++) {
+      const l = label[cs[t]];
+      if (l >= 0) owners[l].add(e);
+    }
+  });
+  const out = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    const l = label[i];
+    if (l >= 0 && owners[l].size > 1) out[i] = 1;
+  }
+  return out;
+}
+
 /** 한 전극에서 빠져나가는 총 전류. */
 export function terminalCurrent(
   s: Sim, r: CurrentResult, cells: Int32Array,

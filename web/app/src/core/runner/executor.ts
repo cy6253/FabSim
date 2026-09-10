@@ -28,7 +28,8 @@ import {
   opSubstrate, opDeposit, opEtch, opPRCoat, opExpose, opDevelop,
   opStrip, opCMP, opImplant, opAnneal, annealPlan, opOxidize, opSilicide,
   dopantFollowsMaterial,
-  solveCurrent, terminalCurrent, deadEndTerminals, currentDensity, electrodeCells, DEFAULT_KNOBS,
+  solveCurrent, terminalCurrent, deadEndTerminals, conductingMask, currentDensity,
+  electrodeCells, DEFAULT_KNOBS,
   type CurrentResult, type ElectrodeReach,
 } from "../ops";
 import { NODE_SPEC_BY_TYPE } from "../project/nodes";
@@ -916,9 +917,19 @@ export class Executor {
       opt.onPoint?.(k, npt, p);
     }
 
+    /*
+     * 전극 둘에 안 이어진 덩어리는 지워 놓고 봉우리를 잰다.
+     *
+     * 거기 남은 값은 흐름이 아니라 잔차다. 안 지우면 그 잔차가 봉우리가 되고,
+     * 색 눈금이 로그 여섯 자릿수라 진짜 전류가 통째로 검게 밀려난다.
+     */
     const J = currentDensity(this.sim, field!);
+    const flows = conductingMask(this.sim, field!.sigma, els.map((e) => e.cells));
     let jPeak = 0;
-    for (let i = 0; i < J.length; i++) if (J[i] > jPeak) jPeak = J[i];
+    for (let i = 0; i < J.length; i++) {
+      if (!flows[i]) J[i] = 0;
+      else if (J[i] > jPeak) jPeak = J[i];
+    }
 
     // 실제로 통하는 칸을 센다. 마지막으로 푼 σ가 기준이다 — 반전층까지 든
     // 값이라 "게이트를 켜야 통하는 칸"도 제대로 세어진다.
