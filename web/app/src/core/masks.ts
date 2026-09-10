@@ -9,9 +9,6 @@ import type { Sim } from "./grid";
 
 export const fullMask = (s: Sim) => new Uint8Array(s.NX * s.NY).fill(1);
 
-/** 전면 차단 마스크. **아직 부르는 화면이 없다** — 마스크 디자이너는 제 배열을 직접 만든다. */
-export const emptyMask = (s: Sim) => new Uint8Array(s.NX * s.NY);
-
 /**
  * 범위를 격자 안으로 자른다.
  *
@@ -42,11 +39,4 @@ export function rectMask(
   const ay = clamp(y0, s.NY), by = clamp(y1, s.NY);
   for (let y = ay; y < by; y++) for (let x = ax; x < bx; x++) m[x + s.NX * y] = 1;
   return m;
-}
-
-/** 마스크 반전 — positive/negative 대조 실습용. */
-export function invertMask(m: Uint8Array): Uint8Array {
-  const r = new Uint8Array(m.length);
-  for (let i = 0; i < m.length; i++) r[i] = m[i] ? 0 : 1;
-  return r;
 }

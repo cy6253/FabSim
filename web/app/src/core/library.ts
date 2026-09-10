@@ -297,7 +297,7 @@ export function resolveMaterials(defs: MaterialDef[]): MaterialTable {
   return t;
 }
 
-export function resolveSpecies(defs: SpeciesDef[]): SpeciesTable {
+function resolveSpecies(defs: SpeciesDef[]): SpeciesTable {
   const n = defs.length;
   const index: Record<string, number> = {};
   defs.forEach((d, i) => {
@@ -335,7 +335,7 @@ function byId<T extends { id: string }>(list: T[], what: string): Record<string,
   return m;
 }
 
-export function resolveProcesses(raw: {
+function resolveProcesses(raw: {
   etchants: EtchantDef[];
   depositions: DepositionDef[];
   slurries: SlurryDef[];

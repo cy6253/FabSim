@@ -14,13 +14,34 @@ import { chainTo, defaultLeaf, indexGraph } from "../project/graph";
 import { NODE_SPEC_BY_TYPE } from "../project/nodes";
 import { analyze } from "../education/diagnostics";
 
-/** 예제 하나를 끝까지 돌리고 마지막 단계에서 측정한다. */
-function openExample(id: string) {
+/**
+ * 예제 하나를 끝까지 돌리고 마지막 단계에서 측정한다.
+ *
+ * **한 번만 돌린다.** MOSFET 예제는 21단계 1.08M 격자라 한 벌에 30초인데,
+ * 검사 다섯이 저마다 처음부터 돌려서 이 파일 혼자 196초를 썼다 — 그게 곧
+ * 전체 검사의 벽시계 시간이었다(파일은 병렬로 도니 제일 느린 파일이 곧 전체다).
+ *
+ * 나눠 써도 되는 이유는 아래 검사들이 구조를 **안 바꾸기** 때문이다. 측정은
+ * 읽기만 하고, 전극을 떼어 보는 검사는 프로젝트를 따로 만들어 제 실행기를 쓴다.
+ * 구조를 바꾸는 검사를 여기에 더한다면 그건 제 실행기를 가져가야 한다.
+ */
+const opened = new Map<string, ReturnType<typeof runExample>>();
+
+function runExample(id: string) {
   const p = exampleById(id);
   const ex = new Executor(p);
   const leaf = defaultLeaf(p)!;
   const frames = ex.run(leaf);
   return { p, ex, leaf, upTo: frames.length - 1 };
+}
+
+function openExample(id: string) {
+  let hit = opened.get(id);
+  if (!hit) {
+    hit = runExample(id);
+    opened.set(id, hit);
+  }
+  return hit;
 }
 
 describe("측정 — 레시피에서 전극까지", () => {
