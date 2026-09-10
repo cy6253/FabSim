@@ -107,11 +107,8 @@ export interface SimState {
   /** 전류를 푼다. leaf와 단계는 훅이 채운다. */
   runMeasure: (req: Omit<MeasureRequest, "leaf" | "upTo">) => void;
   /** 노브 하나만 바꿔 돌린 것과의 차이. 없으면 비교 중이 아니다. */
-  comparison: { changed: number; ms: number } | null;
   /** 비교를 건다. 같은 노드·열쇠로 다시 부르면 값만 바뀐다. */
-  runCompare: (nodeId: string, key: string, value: number | string | boolean) => void;
   /** 비교를 끈다. */
-  clearCompare: () => void;
 }
 
 const EDIT_DEBOUNCE_MS = 140;
@@ -148,7 +145,6 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [measurement, setMeasurement] = useState<Measurement | null>(null);
   const [measuring, setMeasuring] = useState<{ index: number; total: number } | null>(null);
-  const [comparison, setComparison] = useState<{ changed: number; ms: number } | null>(null);
 
   // 그래프에서 바로 뽑는 것 — 실행을 기다리지 않고 타임라인을 그릴 수 있다.
   const graph = useMemo(() => indexGraph(project), [project]);
@@ -209,9 +205,6 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
             triangles: m.triangles, ms: m.ms,
           });
           break;
-        case "compareData":
-          setComparison({ changed: m.changed, ms: m.ms });
-          break;
         case "measureProgress":
           setMeasuring({ index: m.index, total: m.total });
           break;
@@ -260,8 +253,6 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
       // 구조가 바뀌면 앞의 전류는 남의 구조의 것이다. 같이 버린다.
       setMeasurement(null);
       setMeasuring(null);
-      // 비교도 마찬가지다 — 레시피가 바뀌면 무엇과 무엇을 견준 것인지 흐려진다.
-      setComparison(null);
       send({ type: "setProject", project });
       // 계산과 그림이 한 요청이다. 예전처럼 view를 따로 보내면 그게 run의 첫
       // 양보 순간에 처리되면서 동기로 끝까지 돌아 진행 표시가 멈춰 버린다.
@@ -301,30 +292,6 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
     [activeLeaf, chain.length, step, send],
   );
 
-  const runCompare = useCallback(
-    (nodeId: string, key: string, value: number | string | boolean) => {
-      if (!activeLeaf || chain.length === 0) return;
-      const token = ++tokenRef.current;
-      setError(null);
-      send({
-        type: "compare",
-        token,
-        leaf: activeLeaf,
-        upTo: Math.min(step, chain.length - 1),
-        nodeId,
-        key,
-        value,
-        view: viewRef.current,
-      });
-    },
-    [activeLeaf, chain.length, step, send],
-  );
-
-  const clearCompare = useCallback(() => {
-    setComparison(null);
-    send({ type: "compareOff", token: tokenRef.current, view: viewRef.current });
-  }, [send]);
-
   // 갈래가 짧아지면 보던 단계가 범위를 벗어난다.
   useEffect(() => {
     if (chain.length > 0 && step > chain.length - 1) setStep(chain.length - 1);
@@ -347,8 +314,5 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
     measurement,
     measuring,
     runMeasure,
-    comparison,
-    runCompare,
-    clearCompare,
   };
 }

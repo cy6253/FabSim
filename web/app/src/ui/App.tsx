@@ -107,7 +107,6 @@ export function App() {
    */
   const [showFootprint, setShowFootprint] = useState(false);
   /** 비교 중인 노브. "노드id|열쇠" — 어느 노브에 비교 줄이 열려 있는지 표시한다. */
-  const [compareKey, setCompareKey] = useState<string | null>(null);
   const [hidden, setHidden] = useState<Set<number>>(new Set());
   const [sliceY, setSliceY] = useState(-1);
   const [probeX, setProbeX] = useState(-1);
@@ -170,9 +169,8 @@ export function App() {
       footprint: showFootprint,
       // 비교는 결과가 있을 때만 그린다. 토글을 따로 두지 않는 이유: 비교를 건
       // 순간 보고 싶은 것이 그 차이이고, 끄는 것은 "끄기" 단추가 한다.
-      compare: compareKey !== null,
     }),
-    [cut, cutAxis, smooth, mode, hidden, doping, voltage, current, showVoids, showDiff, showFootprint, compareKey],
+    [cut, cutAxis, smooth, mode, hidden, doping, voltage, current, showVoids, showDiff, showFootprint],
   );
 
   const sim = useSimulation(project, viewOpts);
@@ -246,17 +244,6 @@ export function App() {
   useEffect(() => {
     if (!sim.measurement) { setVoltage(false); setCurrent(false); }
   }, [sim.measurement]);
-
-  /*
-   * 비교 결과가 사라지면 비교 상태도 끈다.
-   *
-   * 훅이 레시피·단계가 바뀔 때 결과를 버린다 — 무엇과 무엇을 견준 것인지
-   * 흐려지기 때문이다. 그때 이쪽이 켜진 채로 남으면 화면은 비교 중이라고
-   * 말하는데 그릴 차이는 없는 상태가 된다.
-   */
-  useEffect(() => {
-    if (!sim.comparison) setCompareKey(null);
-  }, [sim.comparison]);
 
   /** 프로젝트가 담고 있는 시점을 화면에 편다. 예제·파일·되살리기가 같이 쓴다. */
   const applyView = useCallback((p: Project) => {
@@ -929,13 +916,6 @@ export function App() {
 
         <section className="right">
           <StepInspector
-            onCompare={(nodeId, key, value) => {
-              setCompareKey(`${nodeId}|${key}`);
-              sim.runCompare(nodeId, key, value);
-            }}
-            onCompareOff={() => { setCompareKey(null); sim.clearCompare(); }}
-            compareKey={compareKey}
-            compareChanged={sim.comparison?.changed}
             project={project}
             lib={lib}
             node={currentNode}

@@ -610,11 +610,6 @@ button.danger { background: #3a1f26; border-color: #5b2b35; color: #ffb3ba; padd
 .measure .alarm b { color: #ffb3ba; }
 
 /* 노브 하나를 다른 값으로도 돌려 보는 줄. */
-.field .cmp { margin-top: 4px; align-self: flex-start; }
-.cmprow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
-.cmprow input[type="number"] { width: 72px; }
-.cmprow .cmpnote { flex-basis: 100%; color: var(--dim); }
-
 /* ------------------------------------------------------- 첫 화면 안내 카드 */
 
 /*

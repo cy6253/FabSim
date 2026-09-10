@@ -65,14 +65,6 @@ export interface ViewOptions {
    * 겨눴는데 아무 일도 안 일어난 자리가 둘의 차이로 드러난다.
    */
   footprint: boolean;
-  /**
-   * 노브 하나를 바꿨을 때 **무엇이 달라지는가**를 겹쳐 그린다.
-   *
-   * 나란히 두 개를 그리지 않는 이유: 알고 싶은 것은 "어디가 달라지나"이고,
-   * 그건 두 그림을 눈으로 비교하는 것보다 차이를 직접 칠하는 쪽이 빠르다.
-   * 화면 하나로 끝나므로 카메라도 절단도 하나만 맞추면 된다.
-   */
-  compare: boolean;
   showVoids: boolean;
   showDiff: boolean;
 }
@@ -94,25 +86,7 @@ export type ToWorker =
    * 전류를 푼다. 자동으로 돌지 않는 유일한 계산이다 — 공정 한 단계보다 훨씬
    * 무거워서 편집 루프에 얹으면 편집이 멈춘다. 사용자가 누를 때만 돈다.
    */
-  | { type: "measure"; token: number; req: MeasureRequest; view: ViewOptions }
-  /**
-   * 노브 하나만 바꿔서 다시 돌리고, 지금 것과의 차이를 낸다.
-   *
-   * 레시피에 갈래를 만들지 않는다 — 일회성이다. 실행기의 서명 캐시가 바뀐
-   * 노드 앞을 그대로 재사용하므로(실측 64% 절약) 갈라진 뒤만 다시 돈다.
-   */
-  | {
-      type: "compare";
-      token: number;
-      leaf: string;
-      upTo: number;
-      nodeId: string;
-      key: string;
-      value: number | string | boolean;
-      view: ViewOptions;
-    }
-  /** 비교를 끄고 들고 있던 차이를 버린다. */
-  | { type: "compareOff"; token: number; view: ViewOptions };
+  | { type: "measure"; token: number; req: MeasureRequest; view: ViewOptions };
 
 export type FromWorker =
   | { type: "ready" }
@@ -180,18 +154,6 @@ export type FromWorker =
       color: Float32Array;
       triangles: number;
       /** 메시를 만드는 데 걸린 시간 [ms]. 단계바에 보인다. */
-      ms: number;
-    }
-  | {
-      type: "compareData";
-      token: number;
-      /*
-       * 무엇을 무엇으로 바꿨는지는 여기서 안 보낸다. 노브의 표시 규칙(단위,
-       * "자동" 같은 특수값)을 아는 쪽은 그 노브를 그리는 화면이지 Worker가
-       * 아니다. 여기서 만들었더니 커버리지 자동값이 "coverage -1 → 1"로 찍혔다.
-       */
-      /** 달라진 칸 수. 0이면 그 노브는 이 단계까지 아무 영향이 없다. */
-      changed: number;
       ms: number;
     }
   | {

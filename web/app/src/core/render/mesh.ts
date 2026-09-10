@@ -12,7 +12,7 @@
 import { EMPTY, MATCOL, VOIDCOL } from "../materials";
 import { blurField, surfaceNets } from "./surfaceNets";
 import {
-  dopingTint, mixCompare, mixDiff, mixFootprint, netDoping, voltageTint, currentTint,
+  dopingTint, mixDiff, mixFootprint, netDoping, voltageTint, currentTint,
   type CurrentField, type DopingField, type Footprint, type VoltageField,
 } from "./slice";
 
@@ -85,8 +85,6 @@ export interface MeshOptions {
    * 것이 요점이라, 둘을 갈라 놔야 그 차이가 눈에 든다.
    */
   footprint?: Footprint;
-  /** 노브를 바꿨을 때의 차이. 1 = 지금 값에만, 2 = 바꾼 값에만. */
-  compare?: Uint8Array;
   /** 이 재질은 숨긴다 (재질별 토글). */
   hidden?: Set<number>;
   /**
@@ -181,7 +179,6 @@ export function buildMesh(mat: Uint8Array, o: MeshOptions): Mesh {
                 : m === EMPTY ? VOIDCOL : MATCOL[m] ?? [200, 200, 200];
         if (o.diff) col = mixDiff(col, o.diff[i]);
         if (o.footprint) col = mixFootprint(col, o.footprint, i, x, y, nx);
-        if (o.compare) col = mixCompare(col, o.compare[i]);
         if (!visible(x + 1, y, z)) emit(x, y, z, 0, col);
         if (!visible(x - 1, y, z)) emit(x, y, z, 1, col);
         if (!visible(x, y + 1, z)) emit(x, y, z, 2, col);
@@ -550,7 +547,6 @@ export function buildSmoothMesh(mat: Uint8Array, o: MeshOptions): Mesh {
             : m === EMPTY ? VOIDCOL : MATCOL[m] ?? [200, 200, 200];
     if (o.diff) c = mixDiff(c, o.diff[vi]);
     if (o.footprint) c = mixFootprint(c, o.footprint, vi, vx, vy, nx);
-    if (o.compare) c = mixCompare(c, o.compare[vi]);
     for (let v2 = 0; v2 < 3; v2++) {
       color[w + v2 * 3] = c[0] / 255;
       color[w + v2 * 3 + 1] = c[1] / 255;

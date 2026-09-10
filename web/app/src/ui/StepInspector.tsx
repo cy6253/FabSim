@@ -9,7 +9,6 @@
  * 설명하는 문장을 맨 위에 같이 둔다 — 노브를 돌리기 전에 무엇을 보라는 것인지
  * 알아야 한다.
  */
-import { useState } from "react";
 import { dealGrove } from "../core/ops";
 import { dgTableOf, EXPANSION } from "../core/materials";
 import { NODE_SPEC_BY_TYPE, optionsFor, resolveMax } from "../core/project/nodes";
@@ -26,11 +25,7 @@ export function StepInspector(p: {
   stepNumber: number;
   onChange: (p: Project) => void;
   /** 노브 하나를 바꿔 돌려 보기. 없으면 비교 UI를 안 그린다. */
-  onCompare?: (nodeId: string, key: string, value: number) => void;
-  onCompareOff?: () => void;
   /** 지금 비교 중인 노브 — "노드id|열쇠". */
-  compareKey?: string | null;
-  compareChanged?: number;
   onOpenMasks: () => void;
 }) {
   if (!p.node) {
@@ -124,7 +119,7 @@ export function StepInspector(p: {
           const pmax = resolveMax(prm, p.project.grid, p.lib, node.params);
           const shown = isAuto ? (prm.min + pmax) / 2 : Number(v);
           return (
-            <label key={prm.key} className="field" data-param={prm.key}>
+            <label key={prm.key} className="field">
               <span>
                 {prm.label}
                 {isAuto ? (
@@ -171,20 +166,6 @@ export function StepInspector(p: {
                 />
               </div>
               {prm.help && <small>{prm.help}</small>}
-              {p.onCompare && (
-                <CompareRow
-                  now={Number(v)}
-                  step={prm.step}
-                  unit={prm.unit}
-                  name={prm.label}
-                  autoValue={prm.autoValue}
-                  autoLabel={prm.autoLabel}
-                  active={p.compareKey === `${node.id}|${prm.key}`}
-                  changed={p.compareChanged}
-                  onRun={(alt) => p.onCompare!(node.id, prm.key, alt)}
-                  onOff={p.onCompareOff!}
-                />
-              )}
             </label>
           );
         }
@@ -192,7 +173,7 @@ export function StepInspector(p: {
           if (prm.key === "maskId") return null; // 마스크는 위에서 다룬다
           const opts = optionsFor(prm, p.lib);
           return (
-            <label key={prm.key} className="field" data-param={prm.key}>
+            <label key={prm.key} className="field">
               <span>{prm.label}</span>
               <select value={String(v)} onChange={(e) => set(prm.key, e.target.value)}>
                 {opts.map((o) => (
@@ -205,7 +186,7 @@ export function StepInspector(p: {
         }
         if (prm.kind === "text") {
           return (
-            <label key={prm.key} className="field" data-param={prm.key}>
+            <label key={prm.key} className="field">
               <span>{prm.label}</span>
               <input
                 type="text"
@@ -235,76 +216,5 @@ export function StepInspector(p: {
         />
       </label>
     </aside>
-  );
-}
-
-/**
- * 노브 하나를 다른 값으로도 돌려 보는 줄.
- *
- * 레시피에 갈래를 만들지 않는다 — 일회성이다. 알고 싶은 것은 대개 "이 값을
- * 이렇게 바꾸면 무엇이 달라지나" 하나뿐이고, 그걸 위해 파일 구조를 늘릴 이유가
- * 없다. 실행기의 서명 캐시가 바뀐 노드 앞을 그대로 재사용하므로(실측 64%
- * 절약) 갈라진 뒤만 다시 돈다.
- */
-function CompareRow(p: {
-  now: number;
-  step: number;
-  unit?: string;
-  name: string;
-  /** "직접 정하지 않음"을 뜻하는 값 (커버리지 −1 등). */
-  autoValue?: number;
-  autoLabel?: string;
-  active: boolean;
-  changed?: number;
-  onRun: (alt: number) => void;
-  onOff: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [alt, setAlt] = useState(() => p.now);
-  /*
-   * 자동 값(-1 같은 것)을 숫자로 보여 주면 안 된다. 그건 값이 아니라 "방식이
-   * 정한 대로"라는 뜻이라, 처음에는 "coverage -1 → 1"로 찍혀서 −1이 무슨
-   * 커버리지인가 싶은 문구가 됐다.
-   */
-  const show = (n: number) =>
-    p.autoValue !== undefined && n === p.autoValue
-      ? (p.autoLabel ?? "자동")
-      : `${n}${p.unit && p.unit !== "복셀" ? p.unit : ""}`;
-
-  if (!open && !p.active)
-    return (
-      <button
-        className="ghost tiny cmp"
-        onClick={(e) => { e.preventDefault(); setAlt(p.now); setOpen(true); }}
-        title="이 노브만 다른 값으로 돌려 보고, 무엇이 달라지는지 3D에 겹쳐 봅니다"
-      >
-        다른 값과 비교
-      </button>
-    );
-
-  return (
-    <div className="cmprow">
-      <NumberEntry value={alt} min={-1e9} max={1e9} step={p.step} onChange={setAlt} />
-      <button
-        className="tiny"
-        onClick={(e) => { e.preventDefault(); p.onRun(alt); }}
-      >
-        비교
-      </button>
-      <button
-        className="ghost tiny"
-        onClick={(e) => { e.preventDefault(); setOpen(false); p.onOff(); }}
-      >
-        끄기
-      </button>
-      {p.active && p.changed !== undefined && (
-        <small className="cmpnote">
-          {p.name} {show(p.now)} → {show(alt)} ·{" "}
-          {p.changed === 0
-            ? "이 단계까지는 달라지는 것이 없습니다"
-            : `${p.changed.toLocaleString()}칸 다름`}
-        </small>
-      )}
-    </div>
   );
 }
