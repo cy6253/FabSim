@@ -662,3 +662,6 @@ button.danger { background: #3a1f26; border-color: #5b2b35; color: #ffb3ba; padd
 /* 측정 탭의 전압 입력칸 — 표 안에 들어가므로 좁고 오른쪽 정렬이다. */
 .measure .voltbox { width: 66px; text-align: right; }
 .measure .els .toggle { justify-content: flex-end; gap: 4px; font-size: 12px; }
+.measure .sweeprow label.wide select { min-width: 260px; }
+/* 질문마다 무엇이 나오는지 한 줄. 조작줄 바로 아래라 눈이 이어진다. */
+.measure .modehint { margin: 6px 0 2px; line-height: 1.6; }

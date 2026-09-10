@@ -60,7 +60,10 @@ await p.waitForTimeout(600);
 const sweepRow = p.locator(".sweeprow");
 /** 스윕 설정을 채우고 "전류 풀기"를 누른 뒤 곡선이 나올 때까지 기다린다. */
 async function measure(from, to, points) {
-  await sweepRow.locator("select").first().selectOption({ label: "게이트" });
+  // 질문을 먼저 고른다 — 이 화면은 이제 "무엇을 재나"부터 시작한다.
+  await sweepRow.locator('select[data-k="mode"]').selectOption("current");
+  await p.waitForTimeout(300);
+  await sweepRow.locator('select[data-k="sweep"]').selectOption({ label: "게이트" });
   await p.waitForTimeout(300);
   const nums = sweepRow.locator('input[type="number"]');
   await nums.nth(0).fill(String(from));

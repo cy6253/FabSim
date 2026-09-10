@@ -97,7 +97,8 @@ export function App() {
   const [current, setCurrent] = useState(false);
   /** 측정 탭의 스윕 설정. 프로젝트가 아니라 화면 상태다. */
   const [sweep, setSweep] = useState<SweepSetting>({
-    sweepId: "", from: 0, to: 3, points: 7, readId: "", bias: {}, open: [],
+    sweepId: "", from: 0, to: 3, points: 7, readId: "",
+    bias: {}, mode: "point", openId: "",
   });
   const [showVoids, setShowVoids] = useState(true);
   const [showDiff, setShowDiff] = useState(false);

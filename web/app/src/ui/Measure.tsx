@@ -32,8 +32,17 @@ export interface SweepSetting {
    * 보려면 전극 노드까지 찾아 들어가야 했다.
    */
   bias: Record<string, number>;
-  /** 전압을 안 걸고 전위를 재기만 할 전극들. */
-  open: string[];
+  /**
+   * 무엇을 재는가.
+   *
+   * 노브가 아니라 **질문**이다. 예전에는 "어느 전극을 훑고, 어느 것을 열고,
+   * 어느 곡선을 볼까"를 따로 골라야 했는데, 그 셋의 조합 중 뜻이 있는 것은
+   * 사실 몇 가지뿐이다. 사용자는 "출력이 어떻게 변하나"를 묻지 "3번 전극을
+   * 열까"를 묻지 않는다.
+   */
+  mode: "point" | "current" | "transfer";
+  /** 전압을 안 걸고 전위를 재기만 할 전극. 비면 없다. */
+  openId: string;
 }
 
 export function Measure(p: {
@@ -63,6 +72,13 @@ export function Measure(p: {
   }));
   const swept = m?.sweepId ? m.points : [];
 
+  /*
+   * 열어 둔 전극은 "전달 곡선"과 "한 점"에서만 뜻이 있다. 훑는 전극을 동시에
+   * 열 수는 없다(훑는다는 것이 곧 전압을 거는 것이다) — 코어도 그걸 거부한다.
+   */
+  const openId =
+    p.sweep.mode !== "current" && p.sweep.openId !== p.sweep.sweepId ? p.sweep.openId : "";
+
   /**
    * 곡선으로 그릴 전극.
    *
@@ -83,8 +99,7 @@ export function Measure(p: {
      * 열어 둔 단자가 있으면 그쪽이 답이다. 전압을 안 걸었다는 것은 "그래서
      * 여기가 몇 볼트가 되나"를 묻고 있다는 뜻이라, 그 곡선을 먼저 보여 준다.
      */
-    const opened = els.find((e) => p.sweep.open.includes(e.nodeId));
-    if (opened) return opened.nodeId;
+    if (p.sweep.mode === "transfer" && openId) return openId;
     const cand = els.filter((e) => e.nodeId !== p.sweep.sweepId && e.cells > 0);
     const pool = cand.length ? cand : els;
     if (!m || m.points.length < 2) return pool[0]?.nodeId;
@@ -96,7 +111,7 @@ export function Measure(p: {
       if (span > bestSpan) { bestSpan = span; best = e.nodeId; }
     }
     return best;
-  }, [els, m, p.sweep.readId, p.sweep.sweepId, p.sweep.open]);
+  }, [els, m, p.sweep.readId, p.sweep.sweepId, p.sweep.mode, openId]);
 
   if (els.length === 0)
     return (
@@ -117,7 +132,7 @@ export function Measure(p: {
           {els.map((e) => {
             const last = m?.points[m.points.length - 1];
             const cur = last?.currents[e.nodeId];
-            const isOpen = p.sweep.open.includes(e.nodeId);
+            const isOpen = openId === e.nodeId;
             const isSwept = p.sweep.sweepId === e.nodeId;
             const volt = p.sweep.bias[e.nodeId] ?? e.volts;
             const solved = isOpen ? last?.potentials?.[e.nodeId] : undefined;
@@ -144,22 +159,8 @@ export function Measure(p: {
                     />
                   )}
                 </td>
-                <td className="num">
-                  <label className="toggle" title="전압을 걸지 않고 전위를 재기만 합니다 — 인버터 출력처럼 '몇 볼트가 되나'가 답인 단자에 씁니다">
-                    <input
-                      type="checkbox"
-                      checked={isOpen}
-                      disabled={isSwept}
-                      onChange={(ev) =>
-                        set({
-                          open: ev.target.checked
-                            ? [...p.sweep.open, e.nodeId]
-                            : p.sweep.open.filter((x) => x !== e.nodeId),
-                        })
-                      }
-                    />
-                    열림
-                  </label>
+                <td className="num dim">
+                  {isSwept ? "훑는 중" : isOpen ? "열어 둠" : ""}
                 </td>
                 <td className="num dim" title={reachNote(e)}>
                   {reachLabel(e)}
@@ -172,17 +173,30 @@ export function Measure(p: {
       </table>
 
       <div className="sweeprow">
-        <label>
-          <span>훑을 전극</span>
-          <select value={p.sweep.sweepId} onChange={(e) => set({ sweepId: e.target.value })}>
-            <option value="">— 레시피의 전압 그대로 한 점 —</option>
-            {els.map((e) => (
-              <option key={e.nodeId} value={e.nodeId}>{e.name}</option>
-            ))}
+        <label className="wide">
+          <span>무엇을 재나</span>
+          <select
+            data-k="mode"
+            value={p.sweep.mode}
+            onChange={(e) => set({ mode: e.target.value as SweepSetting["mode"] })}
+          >
+            <option value="point">한 점 — 지금 조건 그대로</option>
+            <option value="current">전류 곡선 — 전극 하나를 훑는다</option>
+            <option value="transfer">전달 곡선 — 하나를 열고 하나를 훑는다</option>
           </select>
         </label>
-        {p.sweep.sweepId && (
+
+        {p.sweep.mode !== "point" && (
           <>
+            <label>
+              <span>훑을 전극</span>
+              <select data-k="sweep" value={p.sweep.sweepId} onChange={(e) => set({ sweepId: e.target.value })}>
+                <option value="">— 고르세요 —</option>
+                {els.map((e) => (
+                  <option key={e.nodeId} value={e.nodeId}>{e.name}</option>
+                ))}
+              </select>
+            </label>
             <label className="narrow">
               <span>부터</span>
               <input
@@ -206,10 +220,25 @@ export function Measure(p: {
             </label>
           </>
         )}
-        {p.sweep.sweepId && (
+
+        {p.sweep.mode !== "current" && (
+          <label>
+            <span>열어 둘 전극</span>
+            <select data-k="open" value={p.sweep.openId} onChange={(e) => set({ openId: e.target.value })}>
+              <option value="">— 없음 (전부 전압을 건다) —</option>
+              {els
+                .filter((e) => e.nodeId !== p.sweep.sweepId)
+                .map((e) => (
+                  <option key={e.nodeId} value={e.nodeId}>{e.name}</option>
+                ))}
+            </select>
+          </label>
+        )}
+
+        {p.sweep.mode === "current" && (
           <label>
             <span>곡선으로 볼 전극</span>
-            <select value={p.sweep.readId ?? ""} onChange={(e) => set({ readId: e.target.value })}>
+            <select data-k="read" value={p.sweep.readId ?? ""} onChange={(e) => set({ readId: e.target.value })}>
               <option value="">— 자동 (가장 크게 변하는 쪽) —</option>
               {els.map((e) => (
                 <option key={e.nodeId} value={e.nodeId}>{e.name}</option>
@@ -219,12 +248,12 @@ export function Measure(p: {
         )}
         <button
           className="primary"
-          disabled={!!p.measuring || els.length < 2}
+          disabled={!!p.measuring || els.length < 2 || (p.sweep.mode !== "point" && !p.sweep.sweepId)}
           onClick={() =>
             p.onRun({
               bias: p.sweep.bias,
-              open: p.sweep.open,
-              ...(p.sweep.sweepId
+              open: openId ? [openId] : [],
+              ...(p.sweep.mode !== "point" && p.sweep.sweepId
                 ? {
                     sweepId: p.sweep.sweepId,
                     from: p.sweep.from,
@@ -235,12 +264,16 @@ export function Measure(p: {
             })
           }
         >
-          {p.measuring ? `푸는 중 ${p.measuring.index + 1}/${p.measuring.total}` : "전류 풀기"}
+          {p.measuring
+            ? `푸는 중 ${p.measuring.index + 1}/${p.measuring.total}`
+            : p.sweep.mode === "point"
+              ? "이 조건으로 풀기"
+              : "곡선 그리기"}
         </button>
         {m && (
           <label>
             <span>단면 색칠</span>
-            <select value={p.paint} onChange={(e) => p.onPaint(e.target.value as PaintMode)}>
+            <select data-k="paint" value={p.paint} onChange={(e) => p.onPaint(e.target.value as PaintMode)}>
               <option value="none">재질</option>
               <option value="voltage">전위 — 어디가 높은가</option>
               <option value="current">전류 — 어디로 흐르는가</option>
@@ -249,6 +282,25 @@ export function Measure(p: {
         )}
       </div>
 
+      <p className="hint modehint">
+        {p.sweep.mode === "point" ? (
+          <>
+            표의 <b>전압</b>을 고쳐 조건을 잡고 한 번 풉니다. 곡선은 안 나오고,
+            그 조건의 <b>단면 색칠</b>과 전극별 전류를 봅니다.
+          </>
+        ) : p.sweep.mode === "current" ? (
+          <>
+            전극 하나의 전압을 훑으며 <b>전류가 어떻게 변하는지</b> 봅니다.
+            MOSFET이라면 게이트를 훑어 드레인 전류를 보는 그것입니다.
+          </>
+        ) : (
+          <>
+            하나는 <b>열어 두고</b>(전압을 안 걸고) 다른 하나를 훑습니다. 열어 둔 쪽이
+            <b> 몇 볼트가 되는지</b>가 곡선입니다 — 인버터라면 이것이 전달 특성입니다.
+          </>
+        )}
+      </p>
+
       {els.length < 2 && <p className="hint">전류가 흐르려면 전극이 최소 둘이어야 합니다.</p>}
 
       {swept.length > 1 && readId && (
@@ -256,7 +308,7 @@ export function Measure(p: {
           points={swept}
           readId={readId}
           label={els.find((e) => e.nodeId === readId)?.name ?? ""}
-          volts={p.sweep.open.includes(readId)}
+          volts={readId === openId}
         />
       )}
 

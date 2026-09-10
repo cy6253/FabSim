@@ -86,8 +86,12 @@ export async function tab(p, name) {
 /** 측정 탭에서 스윕을 돌리고 끝날 때까지 기다린다. */
 export async function sweep(p, { electrode, from, to, points } = {}) {
   const row = p.locator(".sweeprow");
+  /*
+   * 이름표로 찾는다. 예전에는 "첫 번째 select"였는데, 앞에 질문 고르기가
+   * 생기자 조용히 엉뚱한 것을 골랐다 — 자리로 찾으면 화면이 바뀔 때마다 깨진다.
+   */
   if (electrode) {
-    await row.locator("select").first().selectOption({ label: electrode });
+    await row.locator('select[data-k="sweep"]').selectOption({ label: electrode });
     await p.waitForTimeout(300);
   }
   const nums = row.locator('input[type="number"]');
@@ -109,3 +113,21 @@ export async function sweep(p, { electrode, from, to, points } = {}) {
 /** 콘솔 오류를 세어 한 줄로. 스크립트마다 끝에 같은 말을 적고 있었다. */
 export const errLine = (errs) =>
   `콘솔 오류 ${errs.length}건${errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""}`;
+
+/** 무엇을 재나 — "point" | "current" | "transfer". */
+export async function mode(p, m) {
+  await p.locator('.sweeprow select[data-k="mode"]').selectOption(m);
+  await p.waitForTimeout(400);
+}
+
+/** 열어 둘 전극 (전압을 안 걸고 전위만 잰다). 이름으로 고른다. */
+export async function openTerminal(p, name) {
+  await p.locator('.sweeprow select[data-k="open"]').selectOption({ label: name });
+  await p.waitForTimeout(300);
+}
+
+/** 단면 색칠 — "none" | "voltage" | "current". */
+export async function paint(p, m) {
+  await p.locator('.sweeprow select[data-k="paint"]').selectOption(m);
+  await p.waitForTimeout(800);
+}
