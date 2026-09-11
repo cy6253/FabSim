@@ -212,7 +212,7 @@ export function StepInspector(p: {
         <span>{t("메모")}</span>
         <textarea
           rows={2}
-          value={node.note ?? ""}
+          value={t(node.note ?? "")}
           placeholder={t("여기서 무엇을 보아야 하는지")}
           onChange={(e) => p.onChange(setNote(p.project, node.id, e.target.value))}
         />

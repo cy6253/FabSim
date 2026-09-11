@@ -120,7 +120,7 @@ export function exportStepsCSV(
         c.label,
         m?.note ?? t("(미계산)"),
         m ? (m.ms / 1000).toFixed(2) : "",
-        c.note ?? "",
+        t(c.note ?? ""),
         ds,
       ]
         .map(cell)

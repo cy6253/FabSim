@@ -512,7 +512,7 @@ export function App() {
 
         <input
           className="name"
-          value={project.name}
+          value={t(project.name)}
           onChange={(e) => setProject({ ...project, name: e.target.value })}
         />
 
@@ -908,7 +908,8 @@ export function App() {
             gridBytes={project.grid.nx * project.grid.ny * project.grid.nz * BYTES_PER_VOXEL}
           />
 
-          {sim.chain[sim.step]?.note && <div className="nodenote">{sim.chain[sim.step].note}</div>}
+          {/* 메모는 프로젝트에 저장된 글이라 보일 때 옮긴다 — 언어를 바꾸기 전에 연 예제도 따라온다. */}
+          {sim.chain[sim.step]?.note && <div className="nodenote">{t(sim.chain[sim.step].note!)}</div>}
 
           {sim.view && (
             <Details
