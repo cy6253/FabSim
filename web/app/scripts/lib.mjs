@@ -28,8 +28,14 @@ export async function open(opt = {}) {
   const ctx = await b.newContext({
     viewport: opt.viewport ?? { width: 1500, height: 1000 },
     deviceScaleFactor: opt.scale ?? 2,
+    // 앱은 브라우저 언어를 따른다. 점검 스크립트는 한국어 글자로 단추를 찾으니
+    // 기본을 한국어로 못 박고, 영어 화면을 볼 때만 opt.lang으로 바꾼다.
+    locale: "ko-KR",
     ...(opt.context ?? {}),
   });
+  // 언어는 앱이 뜨기 전에 localStorage에 있어야 한다 — 모듈 초기화 때 읽는다.
+  if (opt.lang)
+    await ctx.addInitScript((l) => { if (!localStorage.getItem("fabsim.lang")) localStorage.setItem("fabsim.lang", l); }, opt.lang);
   const p = await ctx.newPage();
   const errs = [];
   p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
@@ -70,7 +76,7 @@ export async function settled(p, want, timeoutMs = 300000) {
     const t = await p.locator(".stepbar").first().innerText().catch(() => "");
     const m = t.match(/(\d+)\s*\/\s*(\d+)/);
     const at = m && (want === undefined ? m[1] === m[2] : Number(m[1]) === want);
-    clean = at && !t.includes("계산 중") ? clean + 1 : 0;
+    clean = at && !/계산 중|computing/i.test(t) ? clean + 1 : 0;
     if (clean >= 3) return ((Date.now() - t0) / 1000).toFixed(1);
     if (Date.now() - t0 > timeoutMs) throw new Error(`계산 대기 시간 초과 — 마지막: ${t}`);
     await p.waitForTimeout(500);

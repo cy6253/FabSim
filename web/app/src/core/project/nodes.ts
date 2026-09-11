@@ -11,6 +11,7 @@
  */
 import type { Library } from "../library";
 import type { GridSpec, ParamValue } from "./types";
+import { t } from "../../i18n";
 
 export type ParamSpec =
   | {
@@ -121,106 +122,106 @@ export function resolveMax(
 export const NODE_SPECS: NodeSpec[] = [
   {
     type: "substrate",
-    label: "기판",
+    label: t("기판"),
     category: "기판",
     params: [
-      { kind: "select", key: "material", label: "재질", source: "material", default: "Si" },
+      { kind: "select", key: "material", label: t("재질"), source: "material", default: "Si" },
       {
-        kind: "number", key: "thickness", label: "두께", min: 1, max: 200, step: 1, default: 20,
-        unit: "복셀", maxOf: { axis: "nz", factor: 0.9 },
+        kind: "number", key: "thickness", label: t("두께"), min: 1, max: 200, step: 1, default: 20,
+        unit: t("복셀"), maxOf: { axis: "nz", factor: 0.9 },
       },
     ],
-    teaches: "모든 시퀀스의 출발점. 웨이퍼를 깐다",
+    teaches: t("모든 시퀀스의 출발점. 웨이퍼를 깐다"),
   },
   {
     type: "deposit",
-    label: "증착",
+    label: t("증착"),
     category: "증착",
     params: [
-      { kind: "select", key: "material", label: "재질", source: "material", default: "SiO2" },
+      { kind: "select", key: "material", label: t("재질"), source: "material", default: "SiO2" },
       {
-        kind: "number", key: "thickness", label: "두께", min: 1, max: 60, step: 1, default: 5,
-        unit: "복셀", maxOf: { axis: "nz", factor: 0.7 },
+        kind: "number", key: "thickness", label: t("두께"), min: 1, max: 60, step: 1, default: 5,
+        unit: t("복셀"), maxOf: { axis: "nz", factor: 0.7 },
       },
       {
-        kind: "select", key: "method", label: "방식", source: "deposition", default: "LPCVD",
-        help: "방식이 스텝 커버리지를 정한다. 커버리지를 직접 만지려면 아래 값을 쓴다",
+        kind: "select", key: "method", label: t("방식"), source: "deposition", default: "LPCVD",
+        help: t("방식이 스텝 커버리지를 정한다. 커버리지를 직접 만지려면 아래 값을 쓴다"),
       },
       {
-        kind: "number", key: "coverage", label: "스텝 커버리지", min: 0, max: 1, step: 0.05,
-        default: -1, autoValue: -1, autoLabel: "방식이 정한 값",
-        help: "0에 가까울수록 입구가 먼저 막혀 보이드가 갇힌다",
+        kind: "number", key: "coverage", label: t("스텝 커버리지"), min: 0, max: 1, step: 0.05,
+        default: -1, autoValue: -1, autoLabel: t("방식이 정한 값"),
+        help: t("0에 가까울수록 입구가 먼저 막혀 보이드가 갇힌다"),
       },
     ],
-    teaches: "스텝 커버리지 — 깊은 곳일수록 하늘이 덜 보여 느리게 자라고, 입구가 바닥보다 먼저 막힌다",
+    teaches: t("스텝 커버리지 — 깊은 곳일수록 하늘이 덜 보여 느리게 자라고, 입구가 바닥보다 먼저 막힌다"),
   },
   {
     type: "etch",
-    label: "식각",
+    label: t("식각"),
     category: "식각",
     params: [
-      { kind: "select", key: "etchant", label: "식각액", source: "etchant", default: "RIE_oxide" },
+      { kind: "select", key: "etchant", label: t("식각액"), source: "etchant", default: "RIE_oxide" },
       {
-        kind: "number", key: "seconds", label: "시간", min: 0, max: 120, step: 1, default: 10, unit: "s",
+        kind: "number", key: "seconds", label: t("시간"), min: 0, max: 120, step: 1, default: 10, unit: "s",
         maxOf: { axis: "nz", factor: 1.6, rate: "etchant" },
-        help: "식각액마다 속도가 다르다 — 같은 시간에 습식(BOE는 ×3)이 훨씬 깊이 판다",
+        help: t("식각액마다 속도가 다르다 — 같은 시간에 습식(BOE는 ×3)이 훨씬 깊이 판다"),
       },
       {
-        kind: "number", key: "anisotropy", label: "이방성", min: 0, max: 1, step: 0.05,
-        default: -1, autoValue: -1, autoLabel: "식각액이 정한 값",
-        help: "1.0 = 수직 RIE, 0.0 = 등방 습식(마스크 아래로 파고든다)",
+        kind: "number", key: "anisotropy", label: t("이방성"), min: 0, max: 1, step: 0.05,
+        default: -1, autoValue: -1, autoLabel: t("식각액이 정한 값"),
+        help: t("1.0 = 수직 RIE, 0.0 = 등방 습식(마스크 아래로 파고든다)"),
       },
     ],
-    teaches: "선택비와 이방성 — 노드를 dry/wet으로 나누지 않고 노브 하나로 잇는다",
+    teaches: t("선택비와 이방성 — 노드를 dry/wet으로 나누지 않고 노브 하나로 잇는다"),
   },
   {
     type: "prCoat",
-    label: "PR 코팅",
+    label: t("PR 코팅"),
     category: "리소그래피",
     params: [
       {
-        kind: "number", key: "thickness", label: "두께", min: 1, max: 40, step: 1, default: 6,
-        unit: "복셀", maxOf: { axis: "nz", factor: 0.5 },
+        kind: "number", key: "thickness", label: t("두께"), min: 1, max: 40, step: 1, default: 6,
+        unit: t("복셀"), maxOf: { axis: "nz", factor: 0.5 },
       },
       {
-        kind: "number", key: "planarization", label: "평탄화", min: 0, max: 1, step: 0.1, default: 1,
-        help: "0이면 지형을 그대로 따라간다 — 단차 위에 노광하면 왜 CMP가 필요한지 보인다",
+        kind: "number", key: "planarization", label: t("평탄화"), min: 0, max: 1, step: 0.1, default: 1,
+        help: t("0이면 지형을 그대로 따라간다 — 단차 위에 노광하면 왜 CMP가 필요한지 보인다"),
       },
     ],
-    teaches: "PR은 액체라 트렌치를 채운다. 봉인된 보이드에는 못 들어간다",
+    teaches: t("PR은 액체라 트렌치를 채운다. 봉인된 보이드에는 못 들어간다"),
   },
   {
     type: "expose",
-    label: "노광",
+    label: t("노광"),
     category: "리소그래피",
     wantsMask: true,
     params: [
-      { kind: "number", key: "dx", label: "정렬 오차 X", min: -40, max: 40, step: 1, default: 0, unit: "복셀" },
-      { kind: "number", key: "dy", label: "정렬 오차 Y", min: -40, max: 40, step: 1, default: 0, unit: "복셀" },
+      { kind: "number", key: "dx", label: t("정렬 오차 X"), min: -40, max: 40, step: 1, default: 0, unit: t("복셀") },
+      { kind: "number", key: "dy", label: t("정렬 오차 Y"), min: -40, max: 40, step: 1, default: 0, unit: t("복셀") },
     ],
-    teaches: "오버레이 오차. 광선 모델이라 오버행 아래 그림자가 공짜로 따라온다",
+    teaches: t("오버레이 오차. 광선 모델이라 오버행 아래 그림자가 공짜로 따라온다"),
   },
   {
     type: "develop",
-    label: "현상",
+    label: t("현상"),
     category: "리소그래피",
     params: [
       {
-        kind: "select", key: "tone", label: "톤", default: "positive",
+        kind: "select", key: "tone", label: t("톤"), default: "positive",
         options: [
-          { value: "positive", label: "positive (노광부가 녹음)" },
-          { value: "negative", label: "negative (비노광부가 녹음)" },
+          { value: "positive", label: t("positive (노광부가 녹음)") },
+          { value: "negative", label: t("negative (비노광부가 녹음)") },
         ],
       },
     ],
-    teaches: "같은 마스크로 정반대 패턴이 나온다",
+    teaches: t("같은 마스크로 정반대 패턴이 나온다"),
   },
   {
     type: "strip",
-    label: "PR 제거",
+    label: t("PR 제거"),
     category: "리소그래피",
     params: [],
-    teaches: "PR만 걷어낸다",
+    teaches: t("PR만 걷어낸다"),
   },
   {
     type: "cmp",
@@ -228,112 +229,112 @@ export const NODE_SPECS: NodeSpec[] = [
     category: "평탄화",
     params: [
       {
-        kind: "number", key: "amount", label: "제거량", min: 1, max: 60, step: 1, default: 8,
-        unit: "복셀", maxOf: { axis: "nz", factor: 0.7 },
+        kind: "number", key: "amount", label: t("제거량"), min: 1, max: 60, step: 1, default: 8,
+        unit: t("복셀"), maxOf: { axis: "nz", factor: 0.7 },
       },
       {
-        kind: "select", key: "slurry", label: "슬러리", source: "slurry", default: "slurry_oxide",
-        help: "슬러리가 정지층을 정한다. 정지층 지붕 아래 재질은 살아남는다",
+        kind: "select", key: "slurry", label: t("슬러리"), source: "slurry", default: "slurry_oxide",
+        help: t("슬러리가 정지층을 정한다. 정지층 지붕 아래 재질은 살아남는다"),
       },
     ],
-    teaches: "연마 패드는 수직으로만 내려온다 — 옆에서 파고들지 않는다",
+    teaches: t("연마 패드는 수직으로만 내려온다 — 옆에서 파고들지 않는다"),
   },
   {
     type: "implant",
-    label: "이온 주입",
+    label: t("이온 주입"),
     category: "도핑",
     wantsMask: true,
     params: [
-      { kind: "select", key: "species", label: "도펀트", source: "species", default: "B" },
+      { kind: "select", key: "species", label: t("도펀트"), source: "species", default: "B" },
       {
-        kind: "number", key: "rp", label: "에너지 (Rp)", min: 1, max: 40, step: 1, default: 6,
-        unit: "복셀", maxOf: { axis: "nz", factor: 0.5 },
-        help: "피크가 앉는 깊이. 표면이 아니다",
+        kind: "number", key: "rp", label: t("에너지 (Rp)"), min: 1, max: 40, step: 1, default: 6,
+        unit: t("복셀"), maxOf: { axis: "nz", factor: 0.5 },
+        help: t("피크가 앉는 깊이. 표면이 아니다"),
       },
-      { kind: "number", key: "drp", label: "산포 (ΔRp)", min: 0.5, max: 10, step: 0.5, default: 2 },
-      { kind: "number", key: "dose", label: "도즈", min: 0.1, max: 10, step: 0.1, default: 1 },
-      { kind: "number", key: "dx", label: "정렬 오차 X", min: -40, max: 40, step: 1, default: 0 },
-      { kind: "number", key: "dy", label: "정렬 오차 Y", min: -40, max: 40, step: 1, default: 0 },
+      { kind: "number", key: "drp", label: t("산포 (ΔRp)"), min: 0.5, max: 10, step: 0.5, default: 2 },
+      { kind: "number", key: "dose", label: t("도즈"), min: 0.1, max: 10, step: 0.1, default: 1 },
+      { kind: "number", key: "dx", label: t("정렬 오차 X"), min: -40, max: 40, step: 1, default: 0 },
+      { kind: "number", key: "dy", label: t("정렬 오차 Y"), min: -40, max: 40, step: 1, default: 0 },
     ],
-    teaches: "도즈는 총량만, 에너지는 피크 위치만 바꾼다 — 두 노브가 독립이다",
+    teaches: t("도즈는 총량만, 에너지는 피크 위치만 바꾼다 — 두 노브가 독립이다"),
   },
   {
     type: "anneal",
-    label: "어닐",
+    label: t("어닐"),
     category: "도핑",
     params: [
       {
-        kind: "number", key: "temperature", label: "온도", min: 700, max: 1200, step: 25,
+        kind: "number", key: "temperature", label: t("온도"), min: 700, max: 1200, step: 25,
         default: 1000, unit: "°C",
-        help: "D = D₀·exp(−Ea/kT) — 100도만 올려도 확산이 열 배 빨라진다",
+        help: t("D = D₀·exp(−Ea/kT) — 100도만 올려도 확산이 열 배 빨라진다"),
       },
       {
-        kind: "number", key: "seconds", label: "시간", min: 5, max: 7200, step: 5,
+        kind: "number", key: "seconds", label: t("시간"), min: 5, max: 7200, step: 5,
         default: 1800, unit: "s",
-        help: "확산 폭은 √(2Dt) — 시간을 네 배 늘려야 폭이 두 배가 된다",
+        help: t("확산 폭은 √(2Dt) — 시간을 네 배 늘려야 폭이 두 배가 된다"),
       },
     ],
-    teaches: "온도가 확산을 지수로 바꾼다. 비소가 거의 안 움직이는 것이 얕은 접합의 이유",
+    teaches: t("온도가 확산을 지수로 바꾼다. 비소가 거의 안 움직이는 것이 얕은 접합의 이유"),
   },
   {
     type: "oxidize",
-    label: "산화",
+    label: t("산화"),
     category: "열공정",
     params: [
-      { kind: "select", key: "condition", label: "조건", source: "oxidation", default: "wet1000" },
-      { kind: "number", key: "seconds", label: "시간", min: 1, max: 600, step: 1, default: 40, unit: "s" },
+      { kind: "select", key: "condition", label: t("조건"), source: "oxidation", default: "wet1000" },
+      { kind: "number", key: "seconds", label: t("시간"), min: 1, max: 600, step: 1, default: 40, unit: "s" },
     ],
-    teaches: "계면이 위아래로 동시에 움직인다. 질화막을 덮으면 그 아래는 안 자란다 (LOCOS)",
+    teaches: t("계면이 위아래로 동시에 움직인다. 질화막을 덮으면 그 아래는 안 자란다 (LOCOS)"),
   },
   {
     type: "silicide",
-    label: "실리사이드",
+    label: t("실리사이드"),
     category: "열공정",
     params: [
-      { kind: "select", key: "recipe", label: "레시피", source: "silicide", default: "generic" },
+      { kind: "select", key: "recipe", label: t("레시피"), source: "silicide", default: "generic" },
       {
-        kind: "number", key: "thickness", label: "두께", min: 1, max: 20, step: 0.5, default: 3,
+        kind: "number", key: "thickness", label: t("두께"), min: 1, max: 20, step: 0.5, default: 3,
         maxOf: { axis: "nz", factor: 0.25 },
       },
     ],
-    teaches: "마스크 없이 산화막 패턴만으로 배치된다 — 자기정렬(salicide)",
+    teaches: t("마스크 없이 산화막 패턴만으로 배치된다 — 자기정렬(salicide)"),
   },
   {
     type: "electrode",
-    label: "전극",
+    label: t("전극"),
     category: "측정",
     wantsMask: true,
     readOnly: true,
     params: [
       {
-        kind: "text", key: "name", label: "이름", default: "전극", maxLength: 24,
-        help: "측정 탭이 이 이름으로 부릅니다",
+        kind: "text", key: "name", label: t("이름"), default: t("전극"), maxLength: 24,
+        help: t("측정 탭이 이 이름으로 부릅니다"),
       },
       {
-        kind: "number", key: "volts", label: "전압", min: -10, max: 10, step: 0.05, default: 0,
-        unit: "V", help: "측정 탭에서 이 값을 스윕할 수 있습니다",
+        kind: "number", key: "volts", label: t("전압"), min: -10, max: 10, step: 0.05, default: 0,
+        unit: "V", help: t("측정 탭에서 이 값을 스윕할 수 있습니다"),
       },
       {
-        kind: "select", key: "reach", label: "닿는 곳", default: "metal",
+        kind: "select", key: "reach", label: t("닿는 곳"), default: "metal",
         options: [
-          { value: "metal", label: "표면의 금속층 전체" },
-          { value: "surface", label: "표면 한 칸" },
-          { value: "bottom", label: "격자 바닥 (기판 접촉)" },
+          { value: "metal", label: t("표면의 금속층 전체") },
+          { value: "surface", label: t("표면 한 칸") },
+          { value: "bottom", label: t("격자 바닥 (기판 접촉)") },
         ],
-        help: "마스크가 덮은 컬럼에서 탐침이 무엇에 닿는가",
+        help: t("마스크가 덮은 컬럼에서 탐침이 무엇에 닿는가"),
       },
     ],
-    teaches: "구조를 바꾸지 않는다 — 탐침을 어디에 내리는지만 정한다. 전류는 측정 탭이 푼다",
+    teaches: t("구조를 바꾸지 않는다 — 탐침을 어디에 내리는지만 정한다. 전류는 측정 탭이 푼다"),
   },
   {
     type: "mask",
-    label: "마스크",
+    label: t("마스크"),
     category: "자산",
     asset: true,
     params: [
-      { kind: "select", key: "maskId", label: "마스크", default: "" },
+      { kind: "select", key: "maskId", label: t("마스크"), default: "" },
     ],
-    teaches: "출력 포트를 가진 자산. 한 마스크를 여러 노광이 재사용하고, 정렬 오차는 사용처마다 붙는다",
+    teaches: t("출력 포트를 가진 자산. 한 마스크를 여러 노광이 재사용하고, 정렬 오차는 사용처마다 붙는다"),
   },
 ];
 
@@ -395,7 +396,7 @@ export function summarize(type: string, params: Record<string, ParamValue>): str
 /** 카탈로그의 기본값으로 파라미터 한 벌을 만든다. */
 export function defaultParams(type: string): Record<string, number | string | boolean> {
   const spec = NODE_SPEC_BY_TYPE[type];
-  if (!spec) throw new Error(`모르는 노드 종류: ${type}`);
+  if (!spec) throw new Error(t("모르는 노드 종류: {0}", type));
   const out: Record<string, number | string | boolean> = {};
   for (const p of spec.params) out[p.key] = p.default;
   return out;

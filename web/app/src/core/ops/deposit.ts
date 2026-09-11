@@ -21,6 +21,7 @@ import { edt3 } from "../edt";
 import { ensurePhi } from "../phi";
 import { sealTimes } from "../connectivity";
 import { visibility } from "../visibility";
+import { t } from "../../i18n";
 
 export interface DepositResult {
   /** 새로 채워진 칸 수. */
@@ -54,7 +55,7 @@ export function opDeposit(
 
   if (uniform) {
     rate.fill(1);
-    note = "균일 · EDT 없음";
+    note = t("균일 · EDT 없음");
   } else {
     // 성장 전선 = 고체에 인접한 빈 칸.
     const front = S.u8a;
@@ -82,7 +83,7 @@ export function opDeposit(
     edt3(s, front, true, S.d1);
     const feat = S.feat;
     for (let i = 0; i < N; i++) rate[i] = fr[feat[i]];
-    note = `EDT 1 · 전선 ${cells.length}`;
+    note = t("EDT 1 · 전선 {0}", cells.length);
   }
 
   for (let i = 0; i < N; i++)

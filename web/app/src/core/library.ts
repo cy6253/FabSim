@@ -15,6 +15,7 @@
  */
 import materialsJson from "./data/materials.json";
 import processesJson from "./data/processes.json";
+import { t as tr } from "../i18n";
 
 /* ---------------------------------------------------------------- 원본 형태 */
 
@@ -234,25 +235,25 @@ export interface Library {
 /* -------------------------------------------------------------------- 해석 */
 
 function fail(msg: string): never {
-  throw new Error(`라이브러리 오류: ${msg}`);
+  throw new Error(tr("라이브러리 오류: {0}", msg));
 }
 
 export function resolveMaterials(defs: MaterialDef[]): MaterialTable {
-  if (!defs.length) fail("재질이 하나도 없습니다");
+  if (!defs.length) fail(tr("재질이 하나도 없습니다"));
   if (defs[0].kind !== "vacuum")
-    fail("0번 재질은 반드시 vacuum이어야 합니다 (연결성 검사가 그렇게 판정합니다)");
+    fail(tr("0번 재질은 반드시 vacuum이어야 합니다 (연결성 검사가 그렇게 판정합니다)"));
 
   const n = defs.length;
   const index: Record<string, number> = {};
   defs.forEach((d, i) => {
-    if (index[d.id] !== undefined) fail(`재질 id 중복: ${d.id}`);
+    if (index[d.id] !== undefined) fail(tr("재질 id 중복: {0}", d.id));
     index[d.id] = i;
   });
 
   const ref = (key: string | undefined, where: string): number => {
     if (key === undefined) return -1;
     const i = index[key];
-    if (i === undefined) fail(`${where}가 없는 재질을 가리킵니다: ${key}`);
+    if (i === undefined) fail(tr("{0}가 없는 재질을 가리킵니다: {1}", where, key));
     return i;
   };
 
@@ -285,10 +286,10 @@ export function resolveMaterials(defs: MaterialDef[]): MaterialTable {
       : EXP_OPAQUE;
     t.carriesOxidant[i] = d.carriesOxidant ? 1 : 0;
     t.oxidantPermeable[i] = d.oxidantPermeable ? 1 : 0;
-    t.oxidizesTo[i] = ref(d.oxidizesTo, `${d.id}의 oxidizesTo`);
+    t.oxidizesTo[i] = ref(d.oxidizesTo, tr("{0}의 oxidizesTo", d.id));
     t.expansion[i] = d.expansion ?? 0;
-    t.exposedForm[i] = ref(d.exposedForm, `${d.id}의 exposedForm`);
-    t.unexposedForm[i] = ref(d.unexposedForm, `${d.id}의 unexposedForm`);
+    t.exposedForm[i] = ref(d.exposedForm, tr("{0}의 exposedForm", d.id));
+    t.unexposedForm[i] = ref(d.unexposedForm, tr("{0}의 unexposedForm", d.id));
     t.isResist[i] = d.kind === "resist" ? 1 : 0;
     t.conductivity[i] = d.conductivity ?? 0;
     t.dopedConduction[i] = d.dopedConduction ? 1 : 0;
@@ -301,7 +302,7 @@ function resolveSpecies(defs: SpeciesDef[]): SpeciesTable {
   const n = defs.length;
   const index: Record<string, number> = {};
   defs.forEach((d, i) => {
-    if (index[d.id] !== undefined) fail(`도펀트 id 중복: ${d.id}`);
+    if (index[d.id] !== undefined) fail(tr("도펀트 id 중복: {0}", d.id));
     index[d.id] = i;
   });
   const t: SpeciesTable = {
@@ -329,7 +330,7 @@ function resolveSpecies(defs: SpeciesDef[]): SpeciesTable {
 function byId<T extends { id: string }>(list: T[], what: string): Record<string, T> {
   const m: Record<string, T> = {};
   for (const d of list) {
-    if (m[d.id]) fail(`${what} id 중복: ${d.id}`);
+    if (m[d.id]) fail(tr("{0} id 중복: {1}", what, d.id));
     m[d.id] = d;
   }
   return m;
@@ -346,12 +347,12 @@ function resolveProcesses(raw: {
   return {
     ...raw,
     byId: {
-      etchant: byId(raw.etchants, "식각액"),
-      deposition: byId(raw.depositions, "증착 방식"),
-      slurry: byId(raw.slurries, "슬러리"),
-      oxidation: byId(raw.oxidations, "산화 조건"),
-      silicide: byId(raw.silicides, "실리사이드"),
-      implant: byId(raw.implants, "주입 프리셋"),
+      etchant: byId(raw.etchants, tr("식각액")),
+      deposition: byId(raw.depositions, tr("증착 방식")),
+      slurry: byId(raw.slurries, tr("슬러리")),
+      oxidation: byId(raw.oxidations, tr("산화 조건")),
+      silicide: byId(raw.silicides, tr("실리사이드")),
+      implant: byId(raw.implants, tr("주입 프리셋")),
     },
   };
 }
@@ -366,36 +367,59 @@ export function buildLibrary(
 
   // 공정 표가 없는 재질을 가리키면 조용히 0으로 깎이는 대신 여기서 터뜨린다.
   const check = (keys: string[], where: string) => {
-    for (const k of keys) if (mat.index[k] === undefined) fail(`${where}가 모르는 재질을 가리킵니다: ${k}`);
+    for (const k of keys) if (mat.index[k] === undefined) fail(tr("{0}가 모르는 재질을 가리킵니다: {1}", where, k));
   };
-  for (const e of proc.etchants) check(Object.keys(e.selectivity), `식각액 ${e.id}`);
+  for (const e of proc.etchants) check(Object.keys(e.selectivity), tr("식각액 {0}", e.id));
   for (const s of proc.slurries) {
-    check(Object.keys(s.removal), `슬러리 ${s.id}`);
-    check(s.stopOn, `슬러리 ${s.id}의 stopOn`);
+    check(Object.keys(s.removal), tr("슬러리 {0}", s.id));
+    check(s.stopOn, tr("슬러리 {0}의 stopOn", s.id));
   }
   for (const s of proc.silicides) {
     const semis = semiconductorsOf(s);
-    if (semis.length === 0) fail(`실리사이드 ${s.id}에 반응할 반도체가 없습니다`);
-    check([...semis, s.metal, s.product], `실리사이드 ${s.id}`);
+    if (semis.length === 0) fail(tr("실리사이드 {0}에 반응할 반도체가 없습니다", s.id));
+    check([...semis, s.metal, s.product], tr("실리사이드 {0}", s.id));
   }
   for (const im of proc.implants)
-    if (sp.index[im.species] === undefined) fail(`주입 ${im.id}가 모르는 도펀트: ${im.species}`);
+    if (sp.index[im.species] === undefined) fail(tr("주입 {0}가 모르는 도펀트: {1}", im.id, im.species));
 
   return { mat, sp, proc };
 }
 
+/** 표의 이름과 설명을 화면 언어로 옮긴다. id는 건드리지 않는다 — 레시피가 id로 가리킨다. */
+function localize<T extends { name?: string; teaches?: string }>(list: T[]): T[] {
+  return list.map((d) => ({
+    ...d,
+    ...(d.name !== undefined ? { name: tr(d.name) } : {}),
+    ...(d.teaches !== undefined ? { teaches: tr(d.teaches) } : {}),
+  }));
+}
+
+/** 기본 표의 원본 정의 — 편집 UI의 출발점이자 DEFAULT_LIBRARY의 재료. JSON은 여기서만 읽는다. */
+export const MATERIALS_DATA = (() => {
+  const raw = materialsJson as unknown as { materials: MaterialDef[]; species: SpeciesDef[] };
+  return { materials: localize(raw.materials), species: localize(raw.species) };
+})();
+export const PROCESSES_DATA = (() => {
+  const raw = processesJson as unknown as Parameters<typeof resolveProcesses>[0];
+  return {
+    etchants: localize(raw.etchants),
+    depositions: localize(raw.depositions),
+    slurries: localize(raw.slurries),
+    oxidations: localize(raw.oxidations),
+    silicides: localize(raw.silicides),
+    implants: localize(raw.implants),
+  };
+})();
+
 /** 앱과 테스트가 쓰는 기본 라이브러리. 사용자 편집본은 이걸 덮어쓴 사본이다. */
-export const DEFAULT_LIBRARY: Library = buildLibrary(
-  materialsJson as unknown as { materials: MaterialDef[]; species: SpeciesDef[] },
-  processesJson as unknown as Parameters<typeof resolveProcesses>[0],
-);
+export const DEFAULT_LIBRARY: Library = buildLibrary(MATERIALS_DATA, PROCESSES_DATA);
 
 /* -------------------------------------------------------------- 사용 편의 */
 
 /** 식각액 이름 → 연산자가 받는 숫자 선택비 표. */
 export function selectivityOf(lib: Library, etchantId: string): Record<number, number> {
   const e = lib.proc.byId.etchant[etchantId];
-  if (!e) fail(`모르는 식각액: ${etchantId}`);
+  if (!e) fail(tr("모르는 식각액: {0}", etchantId));
   const out: Record<number, number> = {};
   for (const [k, v] of Object.entries(e.selectivity)) out[lib.mat.index[k]] = v;
   return out;
@@ -404,7 +428,7 @@ export function selectivityOf(lib: Library, etchantId: string): Record<number, n
 /** 슬러리 이름 → CMP가 받는 재질별 제거 속도. 표에 없으면 안 깎인다. */
 export function removalOf(lib: Library, slurryId: string): Record<number, number> {
   const s = lib.proc.byId.slurry[slurryId];
-  if (!s) fail(`모르는 슬러리: ${slurryId}`);
+  if (!s) fail(tr("모르는 슬러리: {0}", slurryId));
   const out: Record<number, number> = {};
   for (const [k, v] of Object.entries(s.removal)) out[lib.mat.index[k]] = v;
   return out;
@@ -413,7 +437,7 @@ export function removalOf(lib: Library, slurryId: string): Record<number, number
 /** 슬러리 이름 → CMP가 받는 정지층 표. */
 export function stopLayersOf(lib: Library, slurryId: string): Record<number, number> {
   const s = lib.proc.byId.slurry[slurryId];
-  if (!s) fail(`모르는 슬러리: ${slurryId}`);
+  if (!s) fail(tr("모르는 슬러리: {0}", slurryId));
   const out: Record<number, number> = {};
   for (const k of s.stopOn) out[lib.mat.index[k]] = 1;
   return out;
@@ -441,7 +465,7 @@ export function acceptorsOf(sp: SpeciesTable): number[] {
 /** 실리사이드 레시피를 숫자 ID로. */
 export function silicideOf(lib: Library, id: string) {
   const r = lib.proc.byId.silicide[id];
-  if (!r) fail(`모르는 실리사이드: ${id}`);
+  if (!r) fail(tr("모르는 실리사이드: {0}", id));
   return {
     semiconductors: semiconductorsOf(r).map((m) => lib.mat.index[m]),
     metal: lib.mat.index[r.metal],

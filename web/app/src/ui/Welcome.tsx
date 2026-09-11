@@ -11,37 +11,37 @@
  *
  * 한 번 닫으면 다시 안 뜬다(localStorage). 다시 보고 싶으면 ⋯ 메뉴에 있다.
  */
+import { t } from "../i18n";
+
 export function Welcome(p: { onRun: () => void; onSkip: () => void }) {
   return (
     <div className="modal" onClick={p.onSkip}>
       <div className="modal-box welcome" onClick={(e) => e.stopPropagation()}>
-        <h2>반도체 공정을 한 단계씩 쌓아 보는 곳</h2>
+        <h2>{t("반도체 공정을 한 단계씩 쌓아 보는 곳")}</h2>
         <p className="lead">
-          기판에 막을 올리고, 마스크로 가리고, 깎습니다. 한 단계를 고칠 때마다
-          단면이 어떻게 달라지는지 그 자리에서 보입니다.
+          {t("기판에 막을 올리고, 마스크로 가리고, 깎습니다. 한 단계를 고칠 때마다 단면이 어떻게 달라지는지 그 자리에서 보입니다.")}
         </p>
 
         <ul className="parts">
           <li>
-            <b>왼쪽</b> 공정 순서. 단계를 누르면 그때까지의 웨이퍼가 보입니다
+            <b>{t("왼쪽")}</b> {t("공정 순서. 단계를 누르면 그때까지의 웨이퍼가 보입니다")}
           </li>
           <li>
-            <b>가운데</b> 웨이퍼를 잘라 놓은 3D. 끌어서 돌리고, 위 슬라이더로 자르는 자리를 옮깁니다
+            <b>{t("가운데")}</b> {t("웨이퍼를 잘라 놓은 3D. 끌어서 돌리고, 위 슬라이더로 자르는 자리를 옮깁니다")}
           </li>
           <li>
-            <b>오른쪽</b> 고른 단계의 값. 온도든 두께든 바꾸면 곧바로 다시 계산합니다
+            <b>{t("오른쪽")}</b> {t("고른 단계의 값. 온도든 두께든 바꾸면 곧바로 다시 계산합니다")}
           </li>
         </ul>
 
         <div className="acts">
           <button className="primary" onClick={p.onRun}>
-            안내 따라 둘러보기
+            {t("안내 따라 둘러보기")}
           </button>
-          <button onClick={p.onSkip}>그냥 둘러보기</button>
+          <button onClick={p.onSkip}>{t("그냥 둘러보기")}</button>
         </div>
         <p className="dimline">
-          트렌치 예제를 따라가며 어느 단추가 무엇을 하는지 여덟 대목으로 짚어 드립니다.
-          중간에 아무 때나 그만둘 수 있고, ⋯ 메뉴에서 다시 열립니다.
+          {t("트렌치 예제를 따라가며 어느 단추가 무엇을 하는지 여덟 대목으로 짚어 드립니다. 중간에 아무 때나 그만둘 수 있고, ⋯ 메뉴에서 다시 열립니다.")}
         </p>
       </div>
     </div>

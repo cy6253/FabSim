@@ -15,6 +15,7 @@ import type { Library } from "../library";
 import type { RecipeNode } from "../project/types";
 import { NODE_SPEC_BY_TYPE } from "../project/nodes";
 import type { Frame } from "../runner/executor";
+import { t } from "../../i18n";
 
 export type Severity = "info" | "warn" | "error";
 
@@ -65,23 +66,21 @@ export function analyze(
       push({
         kind: "no-op",
         severity: "warn",
-        title: `${i + 1}단계가 아무 것도 바꾸지 않았습니다`,
-        detail: `${f.label} — 추가 0, 제거 0`,
+        title: t("{0}단계가 아무 것도 바꾸지 않았습니다", i + 1),
+        detail: t("{0} — 추가 0, 제거 0", f.label),
         advice:
           node.type === "oxidize"
             ? // 산화막은 실리콘을 먹어야 생긴다 — 한 칸을 먹으면 2.17칸이 나오므로
               // 격자에 보이는 가장 얇은 산화막은 1칸이 아니라 2칸이다. 인스펙터의
               // 예상 두께가 이미 그렇게 말하고 있으니 여기서 다른 말을 하면 안 된다.
-              "실리콘 한 칸을 먹을 만큼의 시간이 안 됩니다 (한 칸을 먹으면 산화막 2.17칸이 " +
-              "나오므로 가장 얇아도 2칸입니다). 시간을 늘리거나, 더 얇게 보려면 기판 단계에서 " +
-              "다이를 줄여 칸을 잘게 하세요."
+              t("실리콘 한 칸을 먹을 만큼의 시간이 안 됩니다 (한 칸을 먹으면 산화막 2.17칸이 나오므로 가장 얇아도 2칸입니다). 시간을 늘리거나, 더 얇게 보려면 기판 단계에서 다이를 줄여 칸을 잘게 하세요.")
             : node.type === "silicide"
-              ? "금속과 반도체가 맞닿아 있어야 반응합니다. 사이에 산화막이 있으면 먼저 벗겨야 합니다."
+              ? t("금속과 반도체가 맞닿아 있어야 반응합니다. 사이에 산화막이 있으면 먼저 벗겨야 합니다.")
               : node.type === "implant"
-                ? "마스크가 전부 막고 있거나, 광선이 닿는 재질이 없습니다."
+                ? t("마스크가 전부 막고 있거나, 광선이 닿는 재질이 없습니다.")
                 : f.topOccupied > 0
-                  ? "구조가 격자 꼭대기에 닿아 바깥으로 나가는 길이 막혔습니다. 두께를 줄이거나 더 높은 격자를 쓰세요."
-                  : "파라미터가 너무 작거나, 대상 재질이 이미 없습니다.",
+                  ? t("구조가 격자 꼭대기에 닿아 바깥으로 나가는 길이 막혔습니다. 두께를 줄이거나 더 높은 격자를 쓰세요.")
+                  : t("파라미터가 너무 작거나, 대상 재질이 이미 없습니다."),
       });
     }
 
@@ -90,11 +89,10 @@ export function analyze(
       push({
         kind: "grid-full",
         severity: "error",
-        title: "구조가 격자 꼭대기에 닿았습니다",
-        detail: `맨 위 층의 ${f.topOccupied.toLocaleString()}칸이 채워짐`,
+        title: t("구조가 격자 꼭대기에 닿았습니다"),
+        detail: t("맨 위 층의 {0}칸이 채워짐", f.topOccupied.toLocaleString()),
         advice:
-          "천장에 닿으면 바깥으로 나가는 길이 막혀 이후 증착·산화가 조용히 아무 일도 " +
-          "하지 않습니다. 두께를 줄이거나 더 높은 격자 프리셋을 쓰세요.",
+          t("천장에 닿으면 바깥으로 나가는 길이 막혀 이후 증착·산화가 조용히 아무 일도 하지 않습니다. 두께를 줄이거나 더 높은 격자 프리셋을 쓰세요."),
       });
     }
 
@@ -104,21 +102,21 @@ export function analyze(
       push({
         kind: "void-sealed",
         severity: "warn",
-        title: `봉인된 보이드가 ${grew.toLocaleString()}셀 생겼습니다`,
-        detail: `보이드 ${prev.voidCount.toLocaleString()} → ${f.voidCount.toLocaleString()}셀`,
+        title: t("봉인된 보이드가 {0}셀 생겼습니다", grew.toLocaleString()),
+        detail: t("보이드 {0} → {1}셀", prev.voidCount.toLocaleString(), f.voidCount.toLocaleString()),
         advice:
           node.type === "deposit"
-            ? "입구가 바닥보다 먼저 막힌 것입니다. 스텝 커버리지를 올리거나(ALD 1.0), 트렌치를 얕게 하세요."
-            : "빈 공간이 바깥과 끊겼습니다. 이후 공정의 가스·액체가 여기 못 들어갑니다.",
+            ? t("입구가 바닥보다 먼저 막힌 것입니다. 스텝 커버리지를 올리거나(ALD 1.0), 트렌치를 얕게 하세요.")
+            : t("빈 공간이 바깥과 끊겼습니다. 이후 공정의 가스·액체가 여기 못 들어갑니다."),
       });
     }
     if (prev && f.voidCount < prev.voidCount && node.type === "etch") {
       push({
         kind: "void-reopened",
         severity: "info",
-        title: "식각이 봉인된 보이드를 다시 열었습니다",
-        detail: `보이드 ${prev.voidCount.toLocaleString()} → ${f.voidCount.toLocaleString()}셀`,
-        advice: "뚫린 순간부터 그 빈 공간이 새 식각 시작점이 됩니다.",
+        title: t("식각이 봉인된 보이드를 다시 열었습니다"),
+        detail: t("보이드 {0} → {1}셀", prev.voidCount.toLocaleString(), f.voidCount.toLocaleString()),
+        advice: t("뚫린 순간부터 그 빈 공간이 새 식각 시작점이 됩니다."),
       });
     }
 
@@ -136,9 +134,9 @@ export function analyze(
             push({
               kind: "stop-layer-broken",
               severity: "error",
-              title: `${name(m)}이(가) 완전히 없어졌습니다`,
-              detail: `선택비 ${rate}로 깎일 재질인데 ${b.toLocaleString()}셀이 전부 사라졌습니다`,
-              advice: "식각 시간을 줄이거나 선택비가 더 높은 식각액을 쓰세요. 정지층이 뚫리면 아래 구조가 손상됩니다.",
+              title: t("{0}이(가) 완전히 없어졌습니다", name(m)),
+              detail: t("선택비 {0}로 깎일 재질인데 {1}셀이 전부 사라졌습니다", rate, b.toLocaleString()),
+              advice: t("식각 시간을 줄이거나 선택비가 더 높은 식각액을 쓰세요. 정지층이 뚫리면 아래 구조가 손상됩니다."),
             });
           } else if (a < b * 0.7) {
             // PR이 깎이는 건 정지층이 뚫리는 것과 다른 이야기다 —
@@ -148,18 +146,17 @@ export function analyze(
                 ? {
                     kind: "resist-budget",
                     severity: "warn",
-                    title: `PR이 ${pct(b - a, b).toFixed(0)}% 소모됐습니다`,
-                    detail: `${name(m)} ${b.toLocaleString()} → ${a.toLocaleString()}셀 (선택비 ${rate})`,
+                    title: t("PR이 {0}% 소모됐습니다", pct(b - a, b).toFixed(0)),
+                    detail: t("{0} {1} → {2}셀 (선택비 {3})", name(m), b.toLocaleString(), a.toLocaleString(), rate),
                     advice:
-                      "여유가 얼마 안 남았습니다. 식각을 더 하거나 다음 단계를 붙이려면 " +
-                      "PR을 두껍게 하거나 하드마스크로 넘기세요.",
+                      t("여유가 얼마 안 남았습니다. 식각을 더 하거나 다음 단계를 붙이려면 PR을 두껍게 하거나 하드마스크로 넘기세요."),
                   }
                 : {
                     kind: "stop-layer-attacked",
                     severity: "warn",
-                    title: `${name(m)}이(가) ${pct(b - a, b).toFixed(0)}% 깎였습니다`,
-                    detail: `${b.toLocaleString()} → ${a.toLocaleString()}셀 (선택비 ${rate})`,
-                    advice: "선택비가 낮아도 시간이 길면 뚫립니다. 오버에치 여유를 줄이세요.",
+                    title: t("{0}이(가) {1}% 깎였습니다", name(m), pct(b - a, b).toFixed(0)),
+                    detail: t("{0} → {1}셀 (선택비 {2})", b.toLocaleString(), a.toLocaleString(), rate),
+                    advice: t("선택비가 낮아도 시간이 길면 뚫립니다. 오버에치 여유를 줄이세요."),
                   },
             );
           }
@@ -186,20 +183,18 @@ export function analyze(
             ? {
                 kind: "resist-consumed-hardmask",
                 severity: "info",
-                title: "PR이 소모됐지만 하드마스크가 이어받았습니다",
-                detail: `${name(m)} ${b.toLocaleString()} → 0셀`,
+                title: t("PR이 소모됐지만 하드마스크가 이어받았습니다"),
+                detail: t("{0} {1} → 0셀", name(m), b.toLocaleString()),
                 advice:
-                  "긴 식각은 PR이 못 견딥니다. 그래서 먼저 얇은 하드마스크에 " +
-                  "패턴을 옮기고, 그 하드마스크로 깊은 식각을 합니다.",
+                  t("긴 식각은 PR이 못 견딥니다. 그래서 먼저 얇은 하드마스크에 패턴을 옮기고, 그 하드마스크로 깊은 식각을 합니다."),
               }
             : {
                 kind: "resist-consumed",
                 severity: "error",
-                title: "PR이 식각 도중 다 없어졌습니다",
-                detail: `${name(m)} ${b.toLocaleString()} → 0셀`,
+                title: t("PR이 식각 도중 다 없어졌습니다"),
+                detail: t("{0} {1} → 0셀", name(m), b.toLocaleString()),
                 advice:
-                  "마스크가 사라진 뒤로는 웨이퍼 전면이 깎입니다 — 패턴이 전사되지 않습니다. " +
-                  "PR을 두껍게 하거나, 하드마스크에 먼저 패턴을 옮기세요.",
+                  t("마스크가 사라진 뒤로는 웨이퍼 전면이 깎입니다 — 패턴이 전사되지 않습니다. PR을 두껍게 하거나, 하드마스크에 먼저 패턴을 옮기세요."),
               },
         );
       }
@@ -237,14 +232,13 @@ export function analyze(
         push({
           kind: "coverage-measured",
           severity: cov < 0.4 ? "warn" : "info",
-          title: `실측 스텝 커버리지 ${(cov * 100).toFixed(0)}%`,
+          title: t("실측 스텝 커버리지 {0}%", (cov * 100).toFixed(0)),
           detail:
-            `가장 두꺼운 컬럼 ${top}복셀, 가장 얇은 곳 ${min}복셀 ` +
-            `(선언 ${(declared * 100).toFixed(0)}%)`,
+            t("가장 두꺼운 컬럼 {0}복셀, 가장 얇은 곳 {1}복셀 (선언 {2}%)", top, min, (declared * 100).toFixed(0)),
           advice:
             cov < 0.4
-              ? "깊은 곳이 거의 안 자랍니다. 입구가 먼저 막혀 보이드가 생기기 쉽습니다."
-              : "깊이에 따라 성장 속도가 다릅니다 — 하늘이 얼마나 보이는지가 그 차이입니다.",
+              ? t("깊은 곳이 거의 안 자랍니다. 입구가 먼저 막혀 보이드가 생기기 쉽습니다.")
+              : t("깊이에 따라 성장 속도가 다릅니다 — 하늘이 얼마나 보이는지가 그 차이입니다."),
         });
       }
     }
@@ -256,11 +250,10 @@ export function analyze(
         push({
           kind: "expose-on-topography",
           severity: "warn",
-          title: "평탄하지 않은 면 위에 노광합니다",
-          detail: `평탄화 ${p.planarization}`,
+          title: t("평탄하지 않은 면 위에 노광합니다"),
+          detail: t("평탄화 {0}", p.planarization),
           advice:
-            "단차 때문에 PR 두께가 불균일해 현상 결과가 자리마다 달라집니다. " +
-            "이것이 CMP가 필요한 이유입니다 — 평탄화를 1.0으로 올려 비교해 보세요.",
+            t("단차 때문에 PR 두께가 불균일해 현상 결과가 자리마다 달라집니다. 이것이 CMP가 필요한 이유입니다 — 평탄화를 1.0으로 올려 비교해 보세요."),
         });
       }
     }
@@ -269,9 +262,9 @@ export function analyze(
       push({
         kind: "misaligned",
         severity: "info",
-        title: `정렬 오차 (${p.dx}, ${p.dy})가 적용됐습니다`,
-        detail: "마스크가 의도한 자리에서 밀려 찍힙니다",
-        advice: "오버레이 오차입니다. 실제 소자에서는 이것 때문에 콘택이 어긋나거나 단락이 납니다.",
+        title: t("정렬 오차 ({0}, {1})가 적용됐습니다", p.dx, p.dy),
+        detail: t("마스크가 의도한 자리에서 밀려 찍힙니다"),
+        advice: t("오버레이 오차입니다. 실제 소자에서는 이것 때문에 콘택이 어긋나거나 단락이 납니다."),
       });
     }
 
@@ -291,14 +284,13 @@ export function analyze(
       push({
         kind: "implant-into-resist",
         severity: all ? "warn" : "info",
-        title: `주입량의 ${(inResist * 100).toFixed(0)}%가 PR에 들어갔습니다`,
+        title: t("주입량의 {0}%가 PR에 들어갔습니다", (inResist * 100).toFixed(0)),
         detail: all
-          ? "웨이퍼에 닿은 도펀트가 사실상 없습니다"
-          : `나머지 ${((1 - inResist) * 100).toFixed(0)}%만 웨이퍼로 들어갔습니다`,
+          ? t("웨이퍼에 닿은 도펀트가 사실상 없습니다")
+          : t("나머지 {0}%만 웨이퍼로 들어갔습니다", ((1 - inResist) * 100).toFixed(0)),
         advice: all
-          ? "PR이 전면을 덮고 있습니다. 현상을 먼저 하거나, 이 단계에 마스크를 붙이세요."
-          : "이 몫은 PR 제거에서 도펀트째 사라집니다 — 그것이 PR이 마스크가 " +
-            "되는 방식입니다. 패턴이 의도한 자리면 정상입니다.",
+          ? t("PR이 전면을 덮고 있습니다. 현상을 먼저 하거나, 이 단계에 마스크를 붙이세요.")
+          : t("이 몫은 PR 제거에서 도펀트째 사라집니다 — 그것이 PR이 마스크가 되는 방식입니다. 패턴이 의도한 자리면 정상입니다."),
       });
     }
 
@@ -311,9 +303,9 @@ export function analyze(
         push({
           kind: "dose-not-conserved",
           severity: "error",
-          title: "어닐에서 도즈가 보존되지 않았습니다",
+          title: t("어닐에서 도즈가 보존되지 않았습니다"),
           detail: `${b.toFixed(1)} → ${a.toFixed(1)} (${((a / b - 1) * 100).toFixed(1)}%)`,
-          advice: "확산은 도펀트를 옮기기만 하지 없애지 않습니다. 솔버 문제입니다.",
+          advice: t("확산은 도펀트를 옮기기만 하지 없애지 않습니다. 솔버 문제입니다."),
         });
       }
     }
@@ -362,22 +354,19 @@ export function analyze(
         push({
           kind: "unreacted-metal",
           severity: "warn",
-          title: `반응하지 않은 금속이 ${left.toLocaleString()}셀 남았습니다`,
-          detail: `실리사이드 뒤에 ${metals.map(name).join("·")}을(를) 녹이는 단계가 없습니다`,
+          title: t("반응하지 않은 금속이 {0}셀 남았습니다", left.toLocaleString()),
+          detail: t("실리사이드 뒤에 {0}을(를) 녹이는 단계가 없습니다", metals.map(name).join("·")),
           advice:
-            "산화막 위에 남은 금속이 게이트와 소스·드레인을 잇습니다. " +
-            "식각 단계를 붙이고 식각액을 '미반응 금속 제거'로 두면 실리사이드만 남습니다.",
+            t("산화막 위에 남은 금속이 게이트와 소스·드레인을 잇습니다. 식각 단계를 붙이고 식각액을 '미반응 금속 제거'로 두면 실리사이드만 남습니다."),
         });
       } else if (left > 0 && endLeft > 0) {
         push({
           kind: "unreacted-metal",
           severity: "warn",
-          title: `걷어냈지만 금속 ${endLeft.toLocaleString()}셀이 끝까지 남았습니다`,
-          detail: `실리사이드 직후 ${left.toLocaleString()}셀 → 최종 ${endLeft.toLocaleString()}셀`,
+          title: t("걷어냈지만 금속 {0}셀이 끝까지 남았습니다", endLeft.toLocaleString()),
+          detail: t("실리사이드 직후 {0}셀 → 최종 {1}셀", left.toLocaleString(), endLeft.toLocaleString()),
           advice:
-            "이방성 식각은 그늘진 자리에 못 닿습니다. 게이트 옆처럼 가려진 곳에 " +
-            "금속이 남으면 거기서 게이트와 소스·드레인이 이어집니다. 제거 식각의 " +
-            "이방성을 낮추거나(등방성 습식) 시간을 늘리세요.",
+            t("이방성 식각은 그늘진 자리에 못 닿습니다. 게이트 옆처럼 가려진 곳에 금속이 남으면 거기서 게이트와 소스·드레인이 이어집니다. 제거 식각의 이방성을 낮추거나(등방성 습식) 시간을 늘리세요."),
         });
       }
     }
@@ -396,11 +385,10 @@ export function analyze(
           push({
             kind: "slurry-cannot-polish",
             severity: "warn",
-            title: `${slurry.name}로는 ${cannot.map(name).join("·")}을(를) 갈 수 없습니다`,
-            detail: "제거 0셀 — 패드가 그 재질 위에 올라탔습니다",
+            title: t("{0}로는 {1}을(를) 갈 수 없습니다", slurry.name, cannot.map(name).join("·")),
+            detail: t("제거 0셀 — 패드가 그 재질 위에 올라탔습니다"),
             advice:
-              "슬러리를 바꾸거나, 먼저 식각으로 그 재질을 걷어내고 연마하세요. " +
-              "재질·공정 표에서 이 슬러리의 제거 속도를 볼 수 있습니다.",
+              t("슬러리를 바꾸거나, 먼저 식각으로 그 재질을 걷어내고 연마하세요. 재질·공정 표에서 이 슬러리의 제거 속도를 볼 수 있습니다."),
           });
         }
       }
@@ -410,11 +398,10 @@ export function analyze(
         push({
           kind: "cmp-no-stop",
           severity: "warn",
-          title: "정지층 없이 연마했습니다",
-          detail: `${f.changed.removed.toLocaleString()}셀 제거 · 슬러리 ${p.slurry}`,
+          title: t("정지층 없이 연마했습니다"),
+          detail: t("{0}셀 제거 · 슬러리 {1}", f.changed.removed.toLocaleString(), p.slurry),
           advice:
-            "정지층이 없으면 제거량 노브가 그대로 결과가 됩니다. " +
-            "실제 공정은 정지층을 두어 두께 편차를 흡수합니다.",
+            t("정지층이 없으면 제거량 노브가 그대로 결과가 됩니다. 실제 공정은 정지층을 두어 두께 편차를 흡수합니다."),
         });
       }
     }
@@ -427,9 +414,9 @@ export function analyze(
       kind: "voids-remain",
       severity: "warn",
       step: frames.length - 1,
-      title: `최종 구조에 봉인된 보이드가 ${last.voidCount.toLocaleString()}셀 남았습니다`,
-      detail: "바깥과 끊긴 빈 공간입니다",
-      advice: "실제 소자에서는 신뢰성 문제(수분 갇힘·응력 집중)의 원인이 됩니다.",
+      title: t("최종 구조에 봉인된 보이드가 {0}셀 남았습니다", last.voidCount.toLocaleString()),
+      detail: t("바깥과 끊긴 빈 공간입니다"),
+      advice: t("실제 소자에서는 신뢰성 문제(수분 갇힘·응력 집중)의 원인이 됩니다."),
     });
   }
 

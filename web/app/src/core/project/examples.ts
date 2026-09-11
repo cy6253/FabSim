@@ -35,6 +35,7 @@ import {
   type GridSpec,
   type ParamValue,
 } from "./types";
+import { t } from "../../i18n";
 
 interface Step {
   type: string;
@@ -151,22 +152,22 @@ function trenchFill(): Project {
   const s = scaleOf({ nx: 176, ny: 64, nz: 96 });
   // 종횡비가 보이드의 조건이다. 폭 28(종횡비 1.3)에서는 스퍼터 막이 입구를
   // 다 못 닫아 위까지 열린 홈으로 남았다 — 22(1.6)로 좁혀야 실제로 갇힌다.
-  const m = stripe("trench", "트렌치 창", s.grid, 0.44, 0.56);
-  const p = chain("트렌치 증착 — 보이드는 왜 생기나", s.grid, [
+  const m = stripe("trench", t("트렌치 창"), s.grid, 0.44, 0.56);
+  const p = chain(t("트렌치 증착 — 보이드는 왜 생기나"), s.grid, [
     { type: "substrate", params: { material: "Si", thickness: s.L(0.42) } },
     { type: "prCoat", params: { thickness: s.L(0.11), planarization: 1 } },
-    { type: "expose", mask: "trench", note: "창 하나만 연다" },
+    { type: "expose", mask: "trench", note: t("창 하나만 연다") },
     { type: "develop", params: { tone: "positive" } },
     {
       type: "etch",
       params: { etchant: "RIE_silicon", seconds: s.etch("RIE_silicon", s.L(0.36)), anisotropy: 0.97 },
-      note: "이방성을 낮춰 보면 마스크 아래로 파고드는 언더컷이 보인다",
+      note: t("이방성을 낮춰 보면 마스크 아래로 파고드는 언더컷이 보인다"),
     },
     { type: "strip" },
     {
       type: "deposit",
       params: { material: "SiO2", thickness: s.L(0.22), method: "sputter", coverage: -1 },
-      note: "여기가 핵심. 커버리지를 0.3 → 1.0으로 올리면 보이드가 사라진다",
+      note: t("여기가 핵심. 커버리지를 0.3 → 1.0으로 올리면 보이드가 사라진다"),
     },
   ], [m]);
   /*
@@ -183,13 +184,13 @@ function trenchFill(): Project {
 /** ② LOCOS — 질화막 마스크와 bird's beak. */
 function locos(): Project {
   const s = scaleOf({ nx: 208, ny: 64, nz: 88 });
-  const m = stripe("active", "액티브 영역", s.grid, 0.25, 0.75);
-  return chain("LOCOS — 질화막이 산화를 막는다", s.grid, [
+  const m = stripe("active", t("액티브 영역"), s.grid, 0.25, 0.75);
+  return chain(t("LOCOS — 질화막이 산화를 막는다"), s.grid, [
     { type: "substrate", params: { material: "Si", thickness: s.L(0.31) } },
     {
       type: "oxidize",
       params: { condition: "wet1000", seconds: s.ox("wet1000", s.L(0.09)) },
-      note: "패드 산화막",
+      note: t("패드 산화막"),
     },
     { type: "deposit", params: { material: "Si3N4", thickness: s.L(0.083), method: "LPCVD", coverage: 1 } },
     { type: "prCoat", params: { thickness: s.L(0.097), planarization: 1 } },
@@ -197,36 +198,34 @@ function locos(): Project {
     {
       type: "develop",
       params: { tone: "negative" },
-      note: "액티브 위에 PR을 남겨야 한다 — 그래서 negative. positive로 바꾸면 필드와 액티브가 뒤집힌다",
+      note: t("액티브 위에 PR을 남겨야 한다 — 그래서 negative. positive로 바꾸면 필드와 액티브가 뒤집힌다"),
     },
     {
       type: "etch",
       params: { etchant: "RIE_nitride", seconds: s.etch("RIE_nitride", s.L(0.17)), anisotropy: 0.85 },
-      note: "필드 쪽 질화막만 걷어낸다. 액티브 위 질화막이 다음 산화를 막는다",
+      note: t("필드 쪽 질화막만 걷어낸다. 액티브 위 질화막이 다음 산화를 막는다"),
     },
     { type: "strip" },
     {
       type: "oxidize",
       params: { condition: "wet1100", seconds: s.ox("wet1100", s.L(0.2)) },
       note:
-        "필드가 액티브보다 2배 넘게 자란다. 가장자리로 기어든 것이 bird's beak — " +
-        "침투 거리는 액티브 폭과 무관하게 산화막 두께로 정해지므로, 액티브를 좁히면 " +
-        "양쪽 beak이 만나 액티브가 통째로 산화된다. LOCOS가 미세화에서 STI에 밀려난 이유다",
+        t("필드가 액티브보다 2배 넘게 자란다. 가장자리로 기어든 것이 bird's beak — 침투 거리는 액티브 폭과 무관하게 산화막 두께로 정해지므로, 액티브를 좁히면 양쪽 beak이 만나 액티브가 통째로 산화된다. LOCOS가 미세화에서 STI에 밀려난 이유다"),
     },
-    { type: "etch", params: { etchant: "hot_phosphoric", seconds: s.etch("hot_phosphoric", s.L(0.19)) }, note: "질화막만 벗긴다" },
+    { type: "etch", params: { etchant: "hot_phosphoric", seconds: s.etch("hot_phosphoric", s.L(0.19)) }, note: t("질화막만 벗긴다") },
   ], [m]);
 }
 
 /** ③ STI — 트렌치를 채우고 CMP로 평탄화, 정지층이 일하는 걸 본다. */
 function sti(): Project {
   const s = scaleOf({ nx: 176, ny: 64, nz: 88 });
-  const m = twoWindows("sti", "STI 트렌치", s.grid, 0.07, 0.15);
-  return chain("STI — CMP가 정지층에서 멈춘다", s.grid, [
+  const m = twoWindows("sti", t("STI 트렌치"), s.grid, 0.07, 0.15);
+  return chain(t("STI — CMP가 정지층에서 멈춘다"), s.grid, [
     { type: "substrate", params: { material: "Si", thickness: s.L(0.36) } },
     {
       type: "oxidize",
       params: { condition: "dry1000", seconds: s.ox("dry1000", s.L(0.045)) },
-      note: "패드 산화막 — 질화막의 응력을 실리콘에서 떼어 놓는다",
+      note: t("패드 산화막 — 질화막의 응력을 실리콘에서 떼어 놓는다"),
     },
     { type: "deposit", params: { material: "Si3N4", thickness: s.L(0.069), method: "LPCVD", coverage: 1 } },
     { type: "prCoat", params: { thickness: s.L(0.097), planarization: 1 } },
@@ -235,35 +234,33 @@ function sti(): Project {
     {
       type: "etch",
       params: { etchant: "RIE_nitride", seconds: s.etch("RIE_nitride", s.L(0.14)), anisotropy: 0.9 },
-      note: "PR로 질화막에 패턴을 옮긴다. 여기까지가 PR이 할 일이다",
+      note: t("PR로 질화막에 패턴을 옮긴다. 여기까지가 PR이 할 일이다"),
     },
     {
       type: "strip",
       note:
-        "실리콘 식각 전에 PR을 벗긴다 — 이제 질화막이 하드마스크다. " +
-        "PR을 남기면 긴 실리콘 식각을 못 견디고 도중에 소모된다",
+        t("실리콘 식각 전에 PR을 벗긴다 — 이제 질화막이 하드마스크다. PR을 남기면 긴 실리콘 식각을 못 견디고 도중에 소모된다"),
     },
     {
       type: "etch",
       params: { etchant: "RIE_oxide", seconds: s.etch("RIE_oxide", s.L(0.07)), anisotropy: 0.95 },
       note:
-        "창 안의 패드 산화막을 먼저 뚫는다. 이 단계가 없으면 다음 실리콘 식각이 " +
-        "산화막에서 멈춘다 — 선택비가 0.02라 아예 못 지나간다",
+        t("창 안의 패드 산화막을 먼저 뚫는다. 이 단계가 없으면 다음 실리콘 식각이 산화막에서 멈춘다 — 선택비가 0.02라 아예 못 지나간다"),
     },
     {
       type: "etch",
       params: { etchant: "RIE_silicon", seconds: s.etch("RIE_silicon", s.L(0.28)), anisotropy: 0.95 },
-      note: "트렌치. 질화막이 하드마스크로 버텨 준다",
+      note: t("트렌치. 질화막이 하드마스크로 버텨 준다"),
     },
     {
       type: "deposit",
       params: { material: "SiO2", thickness: s.L(0.31), method: "PECVD", coverage: -1 },
-      note: "커버리지가 낮으면 트렌치 안에 보이드가 갇힌다 — 실제 STI의 골칫거리",
+      note: t("커버리지가 낮으면 트렌치 안에 보이드가 갇힌다 — 실제 STI의 골칫거리"),
     },
     {
       type: "cmp",
       params: { amount: s.L(0.33), slurry: "slurry_oxide" },
-      note: "질화막이 정지층. 패드가 그 위에 올라타 트렌치 안 산화막만 남는다",
+      note: t("질화막이 정지층. 패드가 그 위에 올라타 트렌치 안 산화막만 남는다"),
     },
     { type: "etch", params: { etchant: "hot_phosphoric", seconds: s.etch("hot_phosphoric", s.L(0.17)) } },
   ], [m]);
@@ -272,55 +269,50 @@ function sti(): Project {
 /** ④ 게이트 + 소스/드레인 — 자기정렬을 눈으로 본다. */
 function nmos(): Project {
   const s = scaleOf({ nx: 192, ny: 64, nz: 88 });
-  const gate = stripe("gate", "게이트", s.grid, 0.44, 0.56);
-  const sd = twoWindows("sd", "소스/드레인", s.grid, 0.075, 0.11);
-  return chain("NMOS — 게이트가 자기정렬 마스크가 된다", s.grid, [
+  const gate = stripe("gate", t("게이트"), s.grid, 0.44, 0.56);
+  const sd = twoWindows("sd", t("소스/드레인"), s.grid, 0.075, 0.11);
+  return chain(t("NMOS — 게이트가 자기정렬 마스크가 된다"), s.grid, [
     { type: "substrate", params: { material: "Si", thickness: s.L(0.36) } },
     {
       type: "oxidize",
       params: { condition: "dry1000", seconds: s.ox("dry1000", s.L(0.057)) },
       note:
-        "게이트 산화막. 실물은 아주 얇지만 복셀 격자에서는 최소 2~3복셀은 돼야 " +
-        "다음 폴리 식각이 여기서 멈출 수 있다 — 더 얇게 하면 산화막이 아예 안 생기고 " +
-        "식각이 기판까지 파고든다",
+        t("게이트 산화막. 실물은 아주 얇지만 복셀 격자에서는 최소 2~3복셀은 돼야 다음 폴리 식각이 여기서 멈출 수 있다 — 더 얇게 하면 산화막이 아예 안 생기고 식각이 기판까지 파고든다"),
     },
     { type: "deposit", params: { material: "polySi", thickness: s.L(0.11), method: "LPCVD", coverage: 1 } },
     { type: "prCoat", params: { thickness: s.L(0.097), planarization: 1 } },
-    { type: "expose", mask: "gate", note: "정렬 오차 dx를 넣어 보면 소자가 어떻게 망가지는지 보인다" },
-    { type: "develop", params: { tone: "negative" }, note: "게이트만 남겨야 하므로 negative" },
+    { type: "expose", mask: "gate", note: t("정렬 오차 dx를 넣어 보면 소자가 어떻게 망가지는지 보인다") },
+    { type: "develop", params: { tone: "negative" }, note: t("게이트만 남겨야 하므로 negative") },
     {
       type: "etch",
       params: { etchant: "RIE_poly", seconds: s.etch("RIE_poly", s.L(0.19)), anisotropy: 0.95 },
-      note: "게이트 산화막에서 멈춘다 (선택비 100:1)",
+      note: t("게이트 산화막에서 멈춘다 (선택비 100:1)"),
     },
     { type: "strip" },
     {
       type: "etch",
       params: { etchant: "BOE", seconds: s.etch("BOE", s.L(0.055)) },
       note:
-        "노출된 게이트 산화막을 벗겨 소스/드레인 실리콘을 연다. 게이트 아래는 폴리가 " +
-        "덮고 있어 살아남는다. 이 단계를 빼면 웨이퍼 전면이 산화막이라 뒤의 " +
-        "실리사이드가 아무 데도 안 생긴다",
+        t("노출된 게이트 산화막을 벗겨 소스/드레인 실리콘을 연다. 게이트 아래는 폴리가 덮고 있어 살아남는다. 이 단계를 빼면 웨이퍼 전면이 산화막이라 뒤의 실리사이드가 아무 데도 안 생긴다"),
     },
     {
       type: "implant",
       params: { species: "As", rp: s.L(0.069), drp: 2.0, dose: 2 },
       mask: "sd",
-      note: "게이트가 이온을 막아 채널이 자동으로 정렬된다",
+      note: t("게이트가 이온을 막아 채널이 자동으로 정렬된다"),
     },
-    { type: "anneal", params: { temperature: 1000, seconds: 1800 }, note: "비소는 거의 안 퍼진다 — 같은 1000도 30분에 붕소의 1/3도 못 간다" },
+    { type: "anneal", params: { temperature: 1000, seconds: 1800 }, note: t("비소는 거의 안 퍼진다 — 같은 1000도 30분에 붕소의 1/3도 못 간다") },
     { type: "deposit", params: { material: "Ti", thickness: s.L(0.055), method: "sputter", coverage: -1 } },
     {
       type: "silicide",
       params: { recipe: "TiSi2", thickness: s.L(0.042) },
-      note: "마스크 없이 실리콘이 드러난 곳에만 생긴다",
+      note: t("마스크 없이 실리콘이 드러난 곳에만 생긴다"),
     },
     {
       type: "etch",
       params: { etchant: "metal_strip", seconds: s.etch("metal_strip", s.L(0.09)) },
       note:
-        "반응하지 않은 티타늄만 벗긴다. 실리사이드는 남아 소스·드레인과 게이트에만 " +
-        "배선이 붙는다 — 여기까지가 자기정렬(salicide) 한 벌이다",
+        t("반응하지 않은 티타늄만 벗긴다. 실리사이드는 남아 소스·드레인과 게이트에만 배선이 붙는다 — 여기까지가 자기정렬(salicide) 한 벌이다"),
     },
   ], [gate, sd]);
 }
@@ -340,30 +332,28 @@ function nmos(): Project {
  */
 function mosfetIV(): Project {
   const s = scaleOf({ nx: 192, ny: 64, nz: 88 });
-  const gate = stripe("gate", "게이트", s.grid, 0.44, 0.56);
-  const sd = twoWindows("sd", "콘택 창", s.grid, 0.075, 0.11);
-  const srcPad = stripe("srcpad", "소스 탐침", s.grid, 0.13, 0.30);
-  const drnPad = stripe("drnpad", "드레인 탐침", s.grid, 0.70, 0.87);
-  return chain("MOSFET 전류 — 게이트가 채널을 연다", s.grid, [
+  const gate = stripe("gate", t("게이트"), s.grid, 0.44, 0.56);
+  const sd = twoWindows("sd", t("콘택 창"), s.grid, 0.075, 0.11);
+  const srcPad = stripe("srcpad", t("소스 탐침"), s.grid, 0.13, 0.30);
+  const drnPad = stripe("drnpad", t("드레인 탐침"), s.grid, 0.70, 0.87);
+  return chain(t("MOSFET 전류 — 게이트가 채널을 연다"), s.grid, [
     { type: "substrate", params: { material: "Si", thickness: s.L(0.36) } },
     {
       type: "implant",
       params: { species: "B", rp: s.L(0.12), drp: 8, dose: 0.3 },
       note:
-        "p 바디. 이것이 이 레시피의 요점이다 — 도핑이 0인 기판에는 접합이 없고, " +
-        "접합이 없으면 공핍층도 없다. 게이트가 열고 닫을 것이 남지 않는다",
+        t("p 바디. 이것이 이 레시피의 요점이다 — 도핑이 0인 기판에는 접합이 없고, 접합이 없으면 공핍층도 없다. 게이트가 열고 닫을 것이 남지 않는다"),
     },
     {
       type: "anneal",
       params: { temperature: 1100, seconds: 5400 },
-      note: "붕소를 깊고 고르게 편다. 바디는 **옅어야** 공핍층이 깊이 들어간다",
+      note: t("붕소를 깊고 고르게 편다. 바디는 **옅어야** 공핍층이 깊이 들어간다"),
     },
     {
       type: "oxidize",
       params: { condition: "dry1000", seconds: s.ox("dry1000", s.L(0.037)) },
       note:
-        "게이트 산화막. **얇을수록 문턱이 낮다** — 시간을 늘려 두껍게 만들면 " +
-        "측정 탭에서 같은 전압으로는 채널이 안 열리는 것이 보인다",
+        t("게이트 산화막. **얇을수록 문턱이 낮다** — 시간을 늘려 두껍게 만들면 측정 탭에서 같은 전압으로는 채널이 안 열리는 것이 보인다"),
     },
     { type: "deposit", params: { material: "polySi", thickness: s.L(0.11), method: "LPCVD", coverage: 1 } },
     { type: "prCoat", params: { thickness: s.L(0.097), planarization: 1 } },
@@ -372,18 +362,16 @@ function mosfetIV(): Project {
     {
       type: "etch",
       params: { etchant: "RIE_poly", seconds: s.etch("RIE_poly", s.L(0.19)), anisotropy: 0.95 },
-      note: "게이트 산화막에서 멈춘다",
+      note: t("게이트 산화막에서 멈춘다"),
     },
     { type: "strip" },
     {
       type: "implant",
       params: { species: "As", rp: s.L(0.05), drp: 1.6, dose: 3 },
       note:
-        "마스크가 없다 — **게이트 자신이 마스크다.** 이온은 얇은 게이트 산화막을 " +
-        "뚫고 소스·드레인에 박히고, 게이트 아래에는 못 간다. 덤으로 폴리 게이트가 " +
-        "n+가 되어 전극을 붙일 수 있게 된다",
+        t("마스크가 없다 — **게이트 자신이 마스크다.** 이온은 얇은 게이트 산화막을 뚫고 소스·드레인에 박히고, 게이트 아래에는 못 간다. 덤으로 폴리 게이트가 n+가 되어 전극을 붙일 수 있게 된다"),
     },
-    { type: "anneal", params: { temperature: 950, seconds: 900 }, note: "비소는 거의 안 퍼진다" },
+    { type: "anneal", params: { temperature: 950, seconds: 900 }, note: t("비소는 거의 안 퍼진다") },
     { type: "prCoat", params: { thickness: s.L(0.097), planarization: 1 } },
     { type: "expose", mask: "sd" },
     { type: "develop", params: { tone: "positive" } },
@@ -391,35 +379,33 @@ function mosfetIV(): Project {
       type: "etch",
       params: { etchant: "BOE", seconds: s.etch("BOE", s.L(0.055)) },
       note:
-        "콘택 창만 연다. **전면을 벗기면 안 된다** — 실리사이드가 웨이퍼를 통째로 " +
-        "덮어 소스와 드레인이 금속으로 단락된다. 소자가 아니라 저항 하나가 된다",
+        t("콘택 창만 연다. **전면을 벗기면 안 된다** — 실리사이드가 웨이퍼를 통째로 덮어 소스와 드레인이 금속으로 단락된다. 소자가 아니라 저항 하나가 된다"),
     },
     { type: "strip" },
     { type: "deposit", params: { material: "Ti", thickness: s.L(0.055), method: "sputter", coverage: -1 } },
     {
       type: "silicide",
       params: { recipe: "TiSi2", thickness: s.L(0.042) },
-      note: "실리콘이 드러난 곳 — 콘택 창 둘과 폴리 게이트 위 — 에만 생긴다",
+      note: t("실리콘이 드러난 곳 — 콘택 창 둘과 폴리 게이트 위 — 에만 생긴다"),
     },
     {
       type: "etch",
       params: { etchant: "metal_strip", seconds: s.etch("metal_strip", s.L(0.09)) },
-      note: "미반응 티타늄을 벗긴다. 여기까지가 자기정렬 실리사이드 한 벌이다",
+      note: t("미반응 티타늄을 벗긴다. 여기까지가 자기정렬 실리사이드 한 벌이다"),
     },
     {
       type: "electrode",
-      params: { name: "소스", volts: 0, reach: "metal" },
+      params: { name: t("소스"), volts: 0, reach: "metal" },
       mask: "srcpad",
-      note: "탐침을 실리사이드에 내린다. 구조는 하나도 안 바뀐다 — 읽기만 한다",
+      note: t("탐침을 실리사이드에 내린다. 구조는 하나도 안 바뀐다 — 읽기만 한다"),
     },
-    { type: "electrode", params: { name: "드레인", volts: 1, reach: "metal" }, mask: "drnpad" },
+    { type: "electrode", params: { name: t("드레인"), volts: 1, reach: "metal" }, mask: "drnpad" },
     {
       type: "electrode",
-      params: { name: "게이트", volts: 0, reach: "metal" },
+      params: { name: t("게이트"), volts: 0, reach: "metal" },
       mask: "gate",
       note:
-        "측정 탭에서 이 전극을 0 → 3V로 훑어 보세요. 드레인 전류가 자릿수로 " +
-        "올라갑니다 — 코어에는 MOSFET이라는 말이 한 번도 안 나옵니다",
+        t("측정 탭에서 이 전극을 0 → 3V로 훑어 보세요. 드레인 전류가 자릿수로 올라갑니다 — 코어에는 MOSFET이라는 말이 한 번도 안 나옵니다"),
     },
   ], [gate, sd, srcPad, drnPad]);
 }
@@ -427,8 +413,8 @@ function mosfetIV(): Project {
 /** ⑥ 표준 12연산 — 모든 노드를 한 번씩 지나는 회귀용 레시피. */
 function allOps(): Project {
   const s = scaleOf({ nx: 176, ny: 80, nz: 80 });
-  const m = stripe("win", "창", s.grid, 0.33, 0.63);
-  return chain("전체 연산자 한 바퀴", s.grid, [
+  const m = stripe("win", t("창"), s.grid, 0.33, 0.63);
+  return chain(t("전체 연산자 한 바퀴"), s.grid, [
     { type: "substrate", params: { material: "Si", thickness: s.L(0.31) } },
     { type: "oxidize", params: { condition: "wet1000", seconds: s.ox("wet1000", s.L(0.09)) } },
     { type: "deposit", params: { material: "Si3N4", thickness: s.L(0.083), method: "ALD", coverage: 1 } },
@@ -483,47 +469,47 @@ const fromFile = (raw: unknown) => () => validateProject(JSON.parse(JSON.stringi
 export const EXAMPLES: ExampleRecipe[] = [
   {
     id: "trench",
-    title: "트렌치 증착",
-    summary: "스텝 커버리지를 낮추면 입구가 바닥보다 먼저 막혀 보이드가 갇힌다",
+    title: t("트렌치 증착"),
+    summary: t("스텝 커버리지를 낮추면 입구가 바닥보다 먼저 막혀 보이드가 갇힌다"),
     build: trenchFill,
   },
   {
     id: "locos",
     title: "LOCOS",
-    summary: "질화막이 산화를 막고, 가장자리로 기어든 산화가 bird's beak이 된다",
+    summary: t("질화막이 산화를 막고, 가장자리로 기어든 산화가 bird's beak이 된다"),
     build: locos,
   },
   {
     id: "sti",
     title: "STI",
-    summary: "트렌치를 메우고 CMP로 평탄화 — 정지층이 있으면 그 위에서 멈춘다",
+    summary: t("트렌치를 메우고 CMP로 평탄화 — 정지층이 있으면 그 위에서 멈춘다"),
     build: sti,
   },
   {
     id: "cmos",
-    title: "CMOS 인버터",
+    title: t("CMOS 인버터"),
     summary:
-      "웰 둘·게이트·콘택·배선 2층에 패드 개구부까지 102단계 — 무겁습니다(끝까지 약 1분, 메모리 600MB)",
+      t("웰 둘·게이트·콘택·배선 2층에 패드 개구부까지 102단계 — 무겁습니다(끝까지 약 1분, 메모리 600MB)"),
     build: fromFile(cmosJson),
     heavy: true,
   },
   {
     id: "mosfet_iv",
-    title: "MOSFET 전류",
-    summary: "전극을 놓고 게이트를 훑으면 채널이 열린다 — 측정 탭에서 I–V를 본다",
+    title: t("MOSFET 전류"),
+    summary: t("전극을 놓고 게이트를 훑으면 채널이 열린다 — 측정 탭에서 I–V를 본다"),
     build: mosfetIV,
   },
   {
     id: "nmos",
     title: "NMOS",
-    summary: "게이트가 이온 주입 마스크가 되어 채널이 자동 정렬된다",
+    summary: t("게이트가 이온 주입 마스크가 되어 채널이 자동 정렬된다"),
     build: nmos,
     hidden: true,
   },
   {
     id: "allops",
-    title: "전체 연산자",
-    summary: "공정 노드를 한 번씩 지나는 회귀용 시퀀스",
+    title: t("전체 연산자"),
+    summary: t("공정 노드를 한 번씩 지나는 회귀용 시퀀스"),
     build: allOps,
     hidden: true,
   },
@@ -531,6 +517,6 @@ export const EXAMPLES: ExampleRecipe[] = [
 
 export function exampleById(id: string): Project {
   const e = EXAMPLES.find((x) => x.id === id);
-  if (!e) throw new Error(`모르는 예제: ${id}`);
+  if (!e) throw new Error(t("모르는 예제: {0}", id));
   return e.build();
 }

@@ -11,6 +11,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { TOUR } from "./tourStops";
+import { t } from "../i18n";
 
 interface Box { top: number; left: number; width: number; height: number }
 
@@ -110,15 +111,15 @@ export function Tour(p: { index: number; onIndex: (i: number) => void; onClose: 
           </span>
           <span className="spacer" />
           <button className="ghost tiny" onClick={p.onClose}>
-            그만 보기
+            {t("그만 보기")}
           </button>
           {p.index > 0 && (
             <button className="ghost tiny" onClick={() => p.onIndex(p.index - 1)}>
-              이전
+              {t("이전")}
             </button>
           )}
           <button className="primary tiny" onClick={next}>
-            {p.index >= TOUR.length - 1 ? "끝" : "다음"}
+            {p.index >= TOUR.length - 1 ? t("끝") : t("다음")}
           </button>
         </div>
       </div>

@@ -14,6 +14,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { MeasurePoint } from "../core/runner/executor";
 import type { Measurement } from "./useSimulation";
+import { t } from "../i18n";
+import { rich } from "./rich";
 
 /** 측정을 마친 뒤 단면을 무엇으로 칠할까. */
 export type PaintMode = "none" | "voltage" | "current";
@@ -117,8 +119,7 @@ export function Measure(p: {
     return (
       <div className="panel tight">
         <p className="hint">
-          이 단계에는 전극이 없습니다. 레시피에 <b>전극</b> 노드를 더하고 마스크로
-          탐침 자리를 정하세요 — 전류가 흐르려면 최소 둘이 필요합니다.
+          {rich(t("이 단계에는 전극이 없습니다. 레시피에 **전극** 노드를 더하고 마스크로 탐침 자리를 정하세요 — 전류가 흐르려면 최소 둘이 필요합니다."))}
         </p>
       </div>
     );
@@ -136,11 +137,11 @@ export function Measure(p: {
         */}
         <thead>
           <tr>
-            <th>전극</th>
-            <th className="num">거는 전압</th>
+            <th>{t("전극")}</th>
+            <th className="num">{t("거는 전압")}</th>
             <th className="num" />
-            <th className="num">닿는 칸</th>
-            <th className="num">전류</th>
+            <th className="num">{t("닿는 칸")}</th>
+            <th className="num">{t("전류")}</th>
           </tr>
         </thead>
         <tbody>
@@ -156,14 +157,14 @@ export function Measure(p: {
                 <td>{e.name}</td>
                 <td className="num">
                   {isSwept ? (
-                    <span className="dim" title="이 전극을 훑는 중입니다">
-                      {last && Number.isFinite(last.volts) ? `${last.volts.toFixed(2)} V` : "훑는 중"}
+                    <span className="dim" title={t("이 전극을 훑는 중입니다")}>
+                      {last && Number.isFinite(last.volts) ? `${last.volts.toFixed(2)} V` : t("훑는 중")}
                     </span>
                   ) : isOpen ? (
                     /* 열어 두면 값을 못 건다 — 그게 답이니까. 풀린 값을 보여 준다. */
-                    <b title="전압을 안 걸고 재기만 합니다 — 이 값은 풀어서 나온 것입니다">
-                      {solved === undefined ? "열림" : `${solved.toFixed(2)} V`}
-                      {solved !== undefined && <i className="tag">잰 값</i>}
+                    <b title={t("전압을 안 걸고 재기만 합니다 — 이 값은 풀어서 나온 것입니다")}>
+                      {solved === undefined ? t("열림") : `${solved.toFixed(2)} V`}
+                      {solved !== undefined && <i className="tag">{t("잰 값")}</i>}
                     </b>
                   ) : (
                     <input
@@ -176,7 +177,7 @@ export function Measure(p: {
                   )}
                 </td>
                 <td className="num dim">
-                  {isSwept ? "훑는 중" : isOpen ? "열어 둠" : ""}
+                  {isSwept ? t("훑는 중") : isOpen ? t("열어 둠") : ""}
                 </td>
                 <td className="num dim" title={reachNote(e)}>
                   {reachLabel(e)}
@@ -190,45 +191,45 @@ export function Measure(p: {
 
       <div className="sweeprow">
         <label className="wide">
-          <span>무엇을 재나</span>
+          <span>{t("무엇을 재나")}</span>
           <select
             data-k="mode"
             value={p.sweep.mode}
             onChange={(e) => set({ mode: e.target.value as SweepSetting["mode"] })}
           >
-            <option value="point">한 점 — 지금 조건 그대로</option>
-            <option value="current">전류 곡선 — 전극 하나를 훑는다</option>
-            <option value="transfer">전달 곡선 — 하나를 열고 하나를 훑는다</option>
+            <option value="point">{t("한 점 — 지금 조건 그대로")}</option>
+            <option value="current">{t("전류 곡선 — 전극 하나를 훑는다")}</option>
+            <option value="transfer">{t("전달 곡선 — 하나를 열고 하나를 훑는다")}</option>
           </select>
         </label>
 
         {p.sweep.mode !== "point" && (
           <>
             <label>
-              <span>훑을 전극</span>
+              <span>{t("훑을 전극")}</span>
               <select data-k="sweep" value={p.sweep.sweepId} onChange={(e) => set({ sweepId: e.target.value })}>
-                <option value="">— 고르세요 —</option>
+                <option value="">{t("— 고르세요 —")}</option>
                 {els.map((e) => (
                   <option key={e.nodeId} value={e.nodeId}>{e.name}</option>
                 ))}
               </select>
             </label>
             <label className="narrow">
-              <span>부터</span>
+              <span>{t("부터")}</span>
               <input
                 type="number" step={0.25} value={p.sweep.from}
                 onChange={(e) => set({ from: Number(e.target.value) })}
               />
             </label>
             <label className="narrow">
-              <span>까지</span>
+              <span>{t("까지")}</span>
               <input
                 type="number" step={0.25} value={p.sweep.to}
                 onChange={(e) => set({ to: Number(e.target.value) })}
               />
             </label>
             <label className="narrow">
-              <span>점</span>
+              <span>{t("점")}</span>
               <input
                 type="number" min={2} max={41} step={1} value={p.sweep.points}
                 onChange={(e) => set({ points: Math.round(Number(e.target.value)) })}
@@ -239,9 +240,9 @@ export function Measure(p: {
 
         {p.sweep.mode !== "current" && (
           <label>
-            <span>열어 둘 전극</span>
+            <span>{t("열어 둘 전극")}</span>
             <select data-k="open" value={p.sweep.openId} onChange={(e) => set({ openId: e.target.value })}>
-              <option value="">— 없음 (전부 전압을 건다) —</option>
+              <option value="">{t("— 없음 (전부 전압을 건다) —")}</option>
               {els
                 .filter((e) => e.nodeId !== p.sweep.sweepId)
                 .map((e) => (
@@ -253,9 +254,9 @@ export function Measure(p: {
 
         {p.sweep.mode === "current" && (
           <label>
-            <span>곡선으로 볼 전극</span>
+            <span>{t("곡선으로 볼 전극")}</span>
             <select data-k="read" value={p.sweep.readId ?? ""} onChange={(e) => set({ readId: e.target.value })}>
-              <option value="">— 자동 (가장 크게 변하는 쪽) —</option>
+              <option value="">{t("— 자동 (가장 크게 변하는 쪽) —")}</option>
               {els.map((e) => (
                 <option key={e.nodeId} value={e.nodeId}>{e.name}</option>
               ))}
@@ -281,18 +282,18 @@ export function Measure(p: {
           }
         >
           {p.measuring
-            ? `푸는 중 ${p.measuring.index + 1}/${p.measuring.total}`
+            ? t("푸는 중 {0}/{1}", p.measuring.index + 1, p.measuring.total)
             : p.sweep.mode === "point"
-              ? "이 조건으로 풀기"
-              : "곡선 그리기"}
+              ? t("이 조건으로 풀기")
+              : t("곡선 그리기")}
         </button>
         {m && (
           <label>
-            <span>단면 색칠</span>
+            <span>{t("단면 색칠")}</span>
             <select data-k="paint" value={p.paint} onChange={(e) => p.onPaint(e.target.value as PaintMode)}>
-              <option value="none">재질</option>
-              <option value="voltage">전위 — 어디가 높은가</option>
-              <option value="current">전류 — 어디로 흐르는가</option>
+              <option value="none">{t("재질")}</option>
+              <option value="voltage">{t("전위 — 어디가 높은가")}</option>
+              <option value="current">{t("전류 — 어디로 흐르는가")}</option>
             </select>
           </label>
         )}
@@ -301,23 +302,20 @@ export function Measure(p: {
       <p className="hint modehint">
         {p.sweep.mode === "point" ? (
           <>
-            표의 <b>전압</b>을 고쳐 조건을 잡고 한 번 풉니다. 곡선은 안 나오고,
-            그 조건의 <b>단면 색칠</b>과 전극별 전류를 봅니다.
+            {rich(t("표의 **전압**을 고쳐 조건을 잡고 한 번 풉니다. 곡선은 안 나오고, 그 조건의 **단면 색칠**과 전극별 전류를 봅니다."))}
           </>
         ) : p.sweep.mode === "current" ? (
           <>
-            전극 하나의 전압을 훑으며 <b>전류가 어떻게 변하는지</b> 봅니다.
-            MOSFET이라면 게이트를 훑어 드레인 전류를 보는 그것입니다.
+            {rich(t("전극 하나의 전압을 훑으며 **전류가 어떻게 변하는지** 봅니다. MOSFET이라면 게이트를 훑어 드레인 전류를 보는 그것입니다."))}
           </>
         ) : (
           <>
-            하나는 <b>열어 두고</b>(전압을 안 걸고) 다른 하나를 훑습니다. 열어 둔 쪽이
-            <b> 몇 볼트가 되는지</b>가 곡선입니다 — 인버터라면 이것이 전달 특성입니다.
+            {rich(t("하나는 **열어 두고**(전압을 안 걸고) 다른 하나를 훑습니다. 열어 둔 쪽이 **몇 볼트가 되는지**가 곡선입니다 — 인버터라면 이것이 전달 특성입니다."))}
           </>
         )}
       </p>
 
-      {els.length < 2 && <p className="hint">전류가 흐르려면 전극이 최소 둘이어야 합니다.</p>}
+      {els.length < 2 && <p className="hint">{t("전류가 흐르려면 전극이 최소 둘이어야 합니다.")}</p>}
 
       {swept.length > 1 && readId && (
         <IVChart
@@ -330,50 +328,42 @@ export function Measure(p: {
 
       {m && m.overlap.length > 0 && (
         <p className="alarm">
-          <b>단락입니다.</b>{" "}
+          <b>{t("단락입니다.")}</b>{" "}
           {m.overlap
             .map((o) => {
               const a = els.find((e) => e.nodeId === o.a)?.name ?? o.a;
               const b = els.find((e) => e.nodeId === o.b)?.name ?? o.b;
-              return `${a}·${b}가 같은 칸 ${o.cells.toLocaleString()}개를 나눠 가집니다`;
+              return t("{0}·{1}가 같은 칸 {2}개를 나눠 가집니다", a, b, o.cells.toLocaleString());
             })
             .join(" · ")}
-          . 두 탐침이 한 덩어리에 놓이면 같은 전위에 묶여 전압을 걸 수 없습니다 —
-          아래 숫자에는 뜻이 없습니다. 탐침을 떨어진 곳으로 옮기거나, 잇는 부분을
-          끊는 단계를 넣으세요.
+          {t(". 두 탐침이 한 덩어리에 놓이면 같은 전위에 묶여 전압을 걸 수 없습니다 — 아래 숫자에는 뜻이 없습니다. 탐침을 떨어진 곳으로 옮기거나, 잇는 부분을 끊는 단계를 넣으세요.")}
         </p>
       )}
 
       {m && els.some(dead) && (
         <p className="alarm">
-          <b>{els.filter(dead).map((e) => e.name).join("·")}</b>{" "}
-          {els.filter(dead).length > 1 ? "가" : "이"} 전류가 지나갈 수 없는 곳에
-          놓였습니다. 마스크 아래가 비었거나 절연체입니다 — 콘택을 여는 단계가
-          필요합니다.
+          {rich(t("**{0}**이(가) 전류가 지나갈 수 없는 곳에 놓였습니다. 마스크 아래가 비었거나 절연체입니다 — 콘택을 여는 단계가 필요합니다.",
+            els.filter(dead).map((e) => e.name).join("·")))}
         </p>
       )}
 
       {m && (
         <p className="voidline">
-          {m.ms >= 1000 ? `${(m.ms / 1000).toFixed(1)}초` : `${m.ms}ms`} · 공핍 반폭{" "}
-          {m.depletionW.toFixed(1)}복셀
-          {!m.converged && " · 일부 점이 끝까지 수렴하지 않았습니다 — 작은 값일수록 못 믿습니다"}
+          {m.ms >= 1000 ? t("{0}초", (m.ms / 1000).toFixed(1)) : `${m.ms}ms`}
+          {t(" · 공핍 반폭 {0}복셀", m.depletionW.toFixed(1))}
+          {!m.converged && t(" · 일부 점이 끝까지 수렴하지 않았습니다 — 작은 값일수록 못 믿습니다")}
         </p>
       )}
 
       {m && worstImbalance(m.points) > 0.05 && (
         <p className="alarm">
-          <b>들어간 만큼 나오지 않았습니다 ({(worstImbalance(m.points) * 100).toFixed(0)}%).</b>{" "}
-          단자 전류의 합은 0이어야 합니다. 그만큼이 어디에도 도착하지 않았다는 뜻이고,
-          물리가 아니라 덜 수렴한 잔차입니다 — 이 측정의 숫자는 자릿수까지만
-          믿으세요. 전극을 더 넓게 잡거나 구조를 단순하게 하면 줄어듭니다.
+          <b>{t("들어간 만큼 나오지 않았습니다 ({0}%).", (worstImbalance(m.points) * 100).toFixed(0))}</b>{" "}
+          {t("단자 전류의 합은 0이어야 합니다. 그만큼이 어디에도 도착하지 않았다는 뜻이고, 물리가 아니라 덜 수렴한 잔차입니다 — 이 측정의 숫자는 자릿수까지만 믿으세요. 전극을 더 넓게 잡거나 구조를 단순하게 하면 줄어듭니다.")}
         </p>
       )}
 
       <p className="caveat">
-        <b>정성적 근사입니다.</b> 전류는 임의 단위이고 실제 소자의 암페어가 아닙니다.
-        격자를 바꾸면 값도 바뀝니다. 뜻이 있는 것은 <b>비</b>입니다 — 정류비, on/off,
-        그리고 전압을 올릴 때 전류가 어느 쪽으로 움직이는가.
+        {rich(t("**정성적 근사입니다.** 전류는 임의 단위이고 실제 소자의 암페어가 아닙니다. 격자를 바꾸면 값도 바뀝니다. 뜻이 있는 것은 **비**입니다 — 정류비, on/off, 그리고 전압을 올릴 때 전류가 어느 쪽으로 움직이는가."))}
       </p>
     </div>
   );
@@ -399,18 +389,18 @@ const dead = (e: El) => e.live === 0;
  * 그때 화면이 그냥 0을 보여 주면 "안 흐른다"와 "안 닿았다"가 구별되지 않는다.
  */
 function reachLabel(e: El): string {
-  if (e.cells === 0) return "닿는 곳 없음";
-  if (e.live === undefined) return `${e.cells.toLocaleString()}칸`;
-  if (e.live === 0) return "안 통하는 데 닿음";
-  if (e.live < e.cells) return `${e.live.toLocaleString()}칸 통함`;
-  return `${e.cells.toLocaleString()}칸`;
+  if (e.cells === 0) return t("닿는 곳 없음");
+  if (e.live === undefined) return t("{0}칸", e.cells.toLocaleString());
+  if (e.live === 0) return t("안 통하는 데 닿음");
+  if (e.live < e.cells) return t("{0}칸 통함", e.live.toLocaleString());
+  return t("{0}칸", e.cells.toLocaleString());
 }
 function reachNote(e: El): string {
-  if (e.cells === 0) return "마스크 아래가 비어 있습니다";
-  if (e.live === undefined) return "탐침이 잡은 칸 수입니다. 그중 몇 칸이 실제로 통하는지는 재 봐야 압니다";
+  if (e.cells === 0) return t("마스크 아래가 비어 있습니다");
+  if (e.live === undefined) return t("탐침이 잡은 칸 수입니다. 그중 몇 칸이 실제로 통하는지는 재 봐야 압니다");
   if (e.live === 0)
-    return "탐침이 절연체에 놓였습니다 (산화막 등). 전류가 지나갈 수 없으니 0이 나옵니다 — 흐르지 않는 것이 아니라 닿지 않은 것입니다";
-  if (e.live < e.cells) return `${e.cells.toLocaleString()}칸 중 ${e.live.toLocaleString()}칸만 통합니다`;
+    return t("탐침이 절연체에 놓였습니다 (산화막 등). 전류가 지나갈 수 없으니 0이 나옵니다 — 흐르지 않는 것이 아니라 닿지 않은 것입니다");
+  if (e.live < e.cells) return t("{0}칸 중 {1}칸만 통합니다", e.cells.toLocaleString(), e.live.toLocaleString());
   return "";
 }
 
@@ -496,7 +486,7 @@ function IVChart(p: { points: MeasurePoint[]; readId: string; label: string; vol
     if (!(peak > 0)) {
       ctx.fillStyle = "#5b6675";
       ctx.font = "22px system-ui";
-      ctx.fillText("전류가 흐르지 않았습니다", 16, h / 2);
+      ctx.fillText(t("전류가 흐르지 않았습니다"), 16, h / 2);
       return;
     }
 
@@ -577,26 +567,26 @@ function IVChart(p: { points: MeasurePoint[]; readId: string; label: string; vol
       <p className="voidline">
         {p.volts ? (
           <>
-            <b>{p.label}</b> 전위 · 선형 눈금 · 양끝{" "}
+            <b>{p.label}</b> {t("전위 · 선형 눈금 · 양끝")}{" "}
             <b>
               {(p.points[0].potentials?.[p.readId] ?? 0).toFixed(2)}V →{" "}
               {(p.points[p.points.length - 1].potentials?.[p.readId] ?? 0).toFixed(2)}V
             </b>
-            {" · 전압을 안 건 단자라 전류는 0입니다"}
+            {t(" · 전압을 안 건 단자라 전류는 0입니다")}
           </>
         ) : (
           <>
-        <b>{p.label}</b> 전류 · 로그 여섯 자릿수 ·{" "}
+        <b>{p.label}</b> {t("전류 · 로그 여섯 자릿수 ·")}{" "}
         {ratio > 0 ? (
           <>
-            양끝 비 <b>{ratio.toLocaleString(undefined, { maximumFractionDigits: 0 })}배</b>
+            {rich(t("양끝 비 **{0}배**", ratio.toLocaleString(undefined, { maximumFractionDigits: 0 })))}
           </>
         ) : oneEndZero ? (
-          <b>한쪽 끝이 정확히 0 — 그 전압에서는 이어진 길이 없습니다</b>
+          <b>{t("한쪽 끝이 정확히 0 — 그 전압에서는 이어진 길이 없습니다")}</b>
         ) : (
-          <b>양끝 다 0 — 어느 전압에서도 길이 없습니다</b>
+          <b>{t("양끝 다 0 — 어느 전압에서도 길이 없습니다")}</b>
         )}
-        {anyNeg && " · 속이 빈 점은 전류가 반대로 흐른 곳입니다"}
+        {anyNeg && t(" · 속이 빈 점은 전류가 반대로 흐른 곳입니다")}
           </>
         )}
       </p>

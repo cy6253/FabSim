@@ -12,6 +12,7 @@
  * 서버는 쓰지 않는다. 이 앱에는 서버에서 도는 코드가 한 줄도 없고
  * (fabsim3d-stack), 의견 하나 받자고 그 성질을 버릴 이유가 없다.
  */
+import { t } from "../i18n";
 
 /** 빌드 도장. vite.config에서 박는다. */
 declare const __BUILD__: string;
@@ -52,14 +53,14 @@ export function contextText(c: FeedbackContext): string {
   const g = c.grid;
   const cells = (g.nx * g.ny * g.nz) / 1e6;
   const lines = [
-    `빌드: ${typeof __BUILD__ === "string" ? __BUILD__ : "?"}`,
-    `레시피: ${c.project}`,
-    `단계: ${c.step}/${c.steps}${c.label ? ` (${c.label})` : ""}`,
-    `격자: ${g.nx}×${g.ny}×${g.nz} = ${cells.toFixed(2)}M`,
-    `브라우저: ${navigator.userAgent}`,
-    `화면: ${window.innerWidth}×${window.innerHeight}`,
+    t("빌드: {0}", typeof __BUILD__ === "string" ? __BUILD__ : "?"),
+    t("레시피: {0}", c.project),
+    t("단계: {0}/{1}{2}", c.step, c.steps, c.label ? ` (${c.label})` : ""),
+    t("격자: {0}×{1}×{2} = {3}M", g.nx, g.ny, g.nz, cells.toFixed(2)),
+    t("브라우저: {0}", navigator.userAgent),
+    t("화면: {0}×{1}", window.innerWidth, window.innerHeight),
   ];
-  if (c.error) lines.push(`오류: ${c.error}`);
+  if (c.error) lines.push(t("오류: {0}", c.error));
   return lines.join("\n");
 }
 

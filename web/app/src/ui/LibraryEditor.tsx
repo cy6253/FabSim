@@ -21,6 +21,7 @@
 import { Fragment, useState } from "react";
 import { baseLibraryData } from "../core/project/serialize";
 import type { LibraryOverride, Project } from "../core/project/types";
+import { t } from "../i18n";
 
 const hex = (c: [number, number, number]) =>
   "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
@@ -67,120 +68,120 @@ interface TableSpec {
 const TABLES: TableSpec[] = [
   {
     key: "materials",
-    label: "재질",
+    label: t("재질"),
     cols: [
-      { kind: "name", label: "재질" },
-      { kind: "read", key: "kind", label: "종류" },
-      { kind: "color", key: "color", label: "색" },
+      { kind: "name", label: t("재질") },
+      { kind: "read", key: "kind", label: t("종류") },
+      { kind: "color", key: "color", label: t("색") },
       {
-        kind: "num", key: "diffusionFactor", label: "확산", step: 0.001, min: 0, max: 1,
-        title: "도펀트 확산계수에 곱하는 배수. 0이면 확산 없음, 0.004면 장벽",
+        kind: "num", key: "diffusionFactor", label: t("확산"), step: 0.001, min: 0, max: 1,
+        title: t("도펀트 확산계수에 곱하는 배수. 0이면 확산 없음, 0.004면 장벽"),
       },
-      { kind: "read", key: "exposure", label: "노광", title: "노광 광선이 이 재질을 만났을 때" },
-      { kind: "read", key: "oxidizesTo", label: "산화 →", title: "산화되면 무엇이 되는가" },
+      { kind: "read", key: "exposure", label: t("노광"), title: t("노광 광선이 이 재질을 만났을 때") },
+      { kind: "read", key: "oxidizesTo", label: t("산화 →"), title: t("산화되면 무엇이 되는가") },
       {
-        kind: "num", key: "expansion", label: "부피비", step: 0.01, min: 1,
-        title: "산화될 때 몇 배로 부푸는가. Si → SiO2는 2.17",
+        kind: "num", key: "expansion", label: t("부피비"), step: 0.01, min: 1,
+        title: t("산화될 때 몇 배로 부푸는가. Si → SiO2는 2.17"),
       },
     ],
   },
   {
     key: "species",
-    label: "이온",
+    label: t("이온"),
     cols: [
-      { kind: "name", label: "도펀트" },
-      { kind: "enum", key: "type", label: "형", options: ["donor", "acceptor"] },
-      { kind: "color", key: "color", label: "색", title: "도핑 보기에서 짙어질수록 이 색에 가까워진다" },
-      { kind: "num", key: "relD", label: "상대 D", step: 0.05, min: 0, title: "기준 온도에서의 상대 확산계수" },
+      { kind: "name", label: t("도펀트") },
+      { kind: "enum", key: "type", label: t("형"), options: ["donor", "acceptor"] },
+      { kind: "color", key: "color", label: t("색"), title: t("도핑 보기에서 짙어질수록 이 색에 가까워진다") },
+      { kind: "num", key: "relD", label: t("상대 D"), step: 0.05, min: 0, title: t("기준 온도에서의 상대 확산계수") },
       {
-        kind: "num", key: "segregation", label: "편석 m", step: 0.1, min: 0,
-        title: "계면 편석 계수 m = C_Si / C_oxide",
+        kind: "num", key: "segregation", label: t("편석 m"), step: 0.1, min: 0,
+        title: t("계면 편석 계수 m = C_Si / C_oxide"),
       },
-      { kind: "num", key: "D0", label: "D₀", step: 0.01, min: 0, title: "아레니우스 앞자리 [cm²/s]" },
-      { kind: "num", key: "Ea", label: "Ea", step: 0.01, min: 0, title: "활성화 에너지 [eV]" },
+      { kind: "num", key: "D0", label: "D₀", step: 0.01, min: 0, title: t("아레니우스 앞자리 [cm²/s]") },
+      { kind: "num", key: "Ea", label: "Ea", step: 0.01, min: 0, title: t("활성화 에너지 [eV]") },
     ],
   },
   {
     key: "etchants",
-    label: "식각액",
+    label: t("식각액"),
     cols: [
-      { kind: "name", label: "식각액" },
-      { kind: "enum", key: "phase", label: "상", options: ["dry", "wet"] },
+      { kind: "name", label: t("식각액") },
+      { kind: "enum", key: "phase", label: t("상"), options: ["dry", "wet"] },
       {
-        kind: "num", key: "anisotropy", label: "이방성", step: 0.05, min: 0, max: 1,
-        title: "1.0 = 수직 RIE, 0.0 = 등방 습식",
+        kind: "num", key: "anisotropy", label: t("이방성"), step: 0.05, min: 0, max: 1,
+        title: t("1.0 = 수직 RIE, 0.0 = 등방 습식"),
       },
       {
-        kind: "num", key: "baseRate", label: "속도", step: 0.1, min: 0,
-        title: "초당 파는 복셀. 같은 시간에 BOE가 RIE보다 깊이 판다",
+        kind: "num", key: "baseRate", label: t("속도"), step: 0.1, min: 0,
+        title: t("초당 파는 복셀. 같은 시간에 BOE가 RIE보다 깊이 판다"),
       },
-      { kind: "rates", key: "selectivity", label: "선택비", step: 0.01, title: "재질 → 상대 속도. 0이면 안 깎인다" },
+      { kind: "rates", key: "selectivity", label: t("선택비"), step: 0.01, title: t("재질 → 상대 속도. 0이면 안 깎인다") },
     ],
   },
   {
     key: "depositions",
-    label: "증착",
+    label: t("증착 방식"),
     cols: [
-      { kind: "name", label: "방식" },
+      { kind: "name", label: t("방식") },
       {
-        kind: "num", key: "coverage", label: "커버리지", step: 0.05, min: 0, max: 1,
-        title: "0에 가까울수록 입구가 먼저 막혀 보이드가 갇힌다. ALD는 1.0",
+        kind: "num", key: "coverage", label: t("커버리지"), step: 0.05, min: 0, max: 1,
+        title: t("0에 가까울수록 입구가 먼저 막혀 보이드가 갇힌다. ALD는 1.0"),
       },
       {
-        kind: "num", key: "directionality", label: "지향성", step: 0.5, min: 0,
-        title: "입자가 오는 각도 분포의 지수 n (cosⁿ). 1이면 램버트, 클수록 수직에 몰린다",
+        kind: "num", key: "directionality", label: t("지향성"), step: 0.5, min: 0,
+        title: t("입자가 오는 각도 분포의 지수 n (cosⁿ). 1이면 램버트, 클수록 수직에 몰린다"),
       },
     ],
   },
   {
     key: "slurries",
-    label: "슬러리",
+    label: t("슬러리"),
     cols: [
-      { kind: "name", label: "슬러리" },
-      { kind: "num", key: "baseRate", label: "속도", step: 0.1, min: 0 },
-      { kind: "rates", key: "removal", label: "제거 속도", step: 0.05, title: "재질 → 갈리는 속도. 없으면 못 간다" },
-      { kind: "mats", key: "stopOn", label: "정지층", title: "여기 닿으면 멈춘다. 두께 편차를 흡수하는 자리" },
+      { kind: "name", label: t("슬러리") },
+      { kind: "num", key: "baseRate", label: t("속도"), step: 0.1, min: 0 },
+      { kind: "rates", key: "removal", label: t("제거 속도"), step: 0.05, title: t("재질 → 갈리는 속도. 없으면 못 간다") },
+      { kind: "mats", key: "stopOn", label: t("정지층"), title: t("여기 닿으면 멈춘다. 두께 편차를 흡수하는 자리") },
     ],
   },
   {
     key: "oxidations",
-    label: "산화",
+    label: t("산화 조건"),
     cols: [
-      { kind: "name", label: "조건" },
-      { kind: "enum", key: "ambience", label: "분위기", options: ["dry", "wet"] },
-      { kind: "num", key: "temperature", label: "온도 °C", step: 25, min: 600, max: 1300 },
+      { kind: "name", label: t("조건") },
+      { kind: "enum", key: "ambience", label: t("분위기"), options: ["dry", "wet"] },
+      { kind: "num", key: "temperature", label: t("온도 °C"), step: 25, min: 600, max: 1300 },
       {
         kind: "num", key: "A", label: "A", step: 0.01, min: 0,
-        title: "Deal-Grove의 선형 항. x² + Ax = B(t + τ)",
+        title: t("Deal-Grove의 선형 항. x² + Ax = B(t + τ)"),
       },
-      { kind: "num", key: "B", label: "B", step: 0.001, min: 0, title: "Deal-Grove의 포물선 항" },
+      { kind: "num", key: "B", label: "B", step: 0.001, min: 0, title: t("Deal-Grove의 포물선 항") },
     ],
   },
   {
     key: "silicides",
-    label: "실리사이드",
+    label: t("실리사이드"),
     cols: [
-      { kind: "name", label: "레시피" },
+      { kind: "name", label: t("레시피") },
       {
-        kind: "mats", key: "semiconductors", label: "반응 반도체",
-        title: "노출된 실리콘이면 단결정이든 폴리든 반응한다 — 자기정렬의 요점",
+        kind: "mats", key: "semiconductors", label: t("반응 반도체"),
+        title: t("노출된 실리콘이면 단결정이든 폴리든 반응한다 — 자기정렬의 요점"),
       },
-      { kind: "mat", key: "metal", label: "금속" },
-      { kind: "mat", key: "product", label: "생성물" },
+      { kind: "mat", key: "metal", label: t("금속") },
+      { kind: "mat", key: "product", label: t("생성물") },
       {
-        kind: "num", key: "siFraction", label: "Si 비율", step: 0.05, min: 0, max: 1,
-        title: "반응층에서 반도체가 차지하는 몫",
+        kind: "num", key: "siFraction", label: t("Si 비율"), step: 0.05, min: 0, max: 1,
+        title: t("반응층에서 반도체가 차지하는 몫"),
       },
     ],
   },
   {
     key: "implants",
-    label: "주입",
+    label: t("주입"),
     cols: [
-      { kind: "name", label: "조건" },
-      { kind: "species", key: "species", label: "도펀트" },
-      { kind: "num", key: "rp", label: "Rp", step: 1, min: 1, title: "피크가 앉는 깊이 [복셀]" },
-      { kind: "num", key: "drp", label: "ΔRp", step: 0.5, min: 0.1, title: "산포" },
+      { kind: "name", label: t("조건") },
+      { kind: "species", key: "species", label: t("도펀트") },
+      { kind: "num", key: "rp", label: "Rp", step: 1, min: 1, title: t("피크가 앉는 깊이 [복셀]") },
+      { kind: "num", key: "drp", label: "ΔRp", step: 0.5, min: 0.1, title: t("산포") },
     ],
   },
 ];
@@ -326,7 +327,7 @@ export function LibraryEditor(p: {
                   {String(materials.find((m) => m.id === k)?.name ?? k)}
                   <button
                     className="ghost tiny"
-                    title="이 재질을 뺍니다"
+                    title={t("이 재질을 뺍니다")}
                     onClick={() => set(list.filter((x) => x !== k))}
                   >
                     ×
@@ -338,7 +339,7 @@ export function LibraryEditor(p: {
                   value=""
                   onChange={(e) => e.target.value && set([...list, e.target.value])}
                 >
-                  <option value="">＋ 재질…</option>
+                  <option value="">{t("＋ 재질…")}</option>
                   {rest.map((m) => (
                     <option key={String(m.id)} value={String(m.id)}>{String(m.name)}</option>
                   ))}
@@ -366,7 +367,7 @@ export function LibraryEditor(p: {
                   />
                   <button
                     className="ghost tiny"
-                    title="이 재질을 목록에서 뺍니다"
+                    title={t("이 재질을 목록에서 뺍니다")}
                     onClick={() => {
                       const next = { ...map };
                       delete next[k];
@@ -382,7 +383,7 @@ export function LibraryEditor(p: {
                   value=""
                   onChange={(e) => e.target.value && set({ ...map, [e.target.value]: 0 })}
                 >
-                  <option value="">＋ 재질…</option>
+                  <option value="">{t("＋ 재질…")}</option>
                   {rest.map((m) => (
                     <option key={String(m.id)} value={String(m.id)}>{String(m.name)}</option>
                   ))}
@@ -399,14 +400,14 @@ export function LibraryEditor(p: {
     <div className="modal" onClick={(e) => e.target === e.currentTarget && p.onClose()}>
       <div className="modal-box wide">
         <header>
-          <h2>재질 · 공정 표</h2>
+          <h2>{t("재질 · 공정 표")}</h2>
           <span className="spacer" />
           {edited && (
-            <button className="danger" onClick={reset} title="기본 표로 되돌립니다">
-              기본값으로
+            <button className="danger" onClick={reset} title={t("기본 표로 되돌립니다")}>
+              {t("기본값으로")}
             </button>
           )}
-          <button onClick={p.onClose}>닫기</button>
+          <button onClick={p.onClose}>{t("닫기")}</button>
         </header>
 
         <div className="tabs">
@@ -418,8 +419,8 @@ export function LibraryEditor(p: {
           <span className="spacer" />
           <span className="hint">
             {edited
-              ? "편집된 표가 이 프로젝트에 함께 저장됩니다"
-              : "값을 고치면 표 전체가 이 프로젝트로 복사됩니다"}
+              ? t("편집된 표가 이 프로젝트에 함께 저장됩니다")
+              : t("값을 고치면 표 전체가 이 프로젝트로 복사됩니다")}
           </span>
         </div>
 

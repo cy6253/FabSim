@@ -20,6 +20,8 @@ import { NODE_SPECS, summarize } from "../core/project/nodes";
 import { maskOfStep } from "../core/project/edit";
 import type { Project } from "../core/project/types";
 import type { StepMeta } from "../worker/protocol";
+import { t } from "../i18n";
+import { rich } from "./rich";
 
 export interface RecipeListProps {
   project: Project;
@@ -50,7 +52,7 @@ export function RecipeList(p: RecipeListProps) {
   return (
     <div className="recipe">
       <header>
-        <h2>레시피</h2>
+        <h2>{t("레시피")}</h2>
       </header>
 
       <ol className="steps">
@@ -72,13 +74,13 @@ export function RecipeList(p: RecipeListProps) {
                 {maskName && <span className="maskchip">🞑 {maskName}</span>}
               </span>
               {iss && (iss.error > 0 || iss.warn > 0) && (
-                <span className={`dot ${iss.error > 0 ? "err" : "warn"}`} title="진단이 있습니다" />
+                <span className={`dot ${iss.error > 0 ? "err" : "warn"}`} title={t("진단이 있습니다")} />
               )}
               {on && (
                 <span className="rowtools" onClick={(e) => e.stopPropagation()}>
-                  <button onClick={() => p.onMove(c.id, -1)} disabled={i === 0} title="위로">↑</button>
-                  <button onClick={() => p.onMove(c.id, 1)} disabled={i === p.chain.length - 1} title="아래로">↓</button>
-                  <button className="del" onClick={() => p.onRemove(c.id)} title="이 단계 삭제">✕</button>
+                  <button onClick={() => p.onMove(c.id, -1)} disabled={i === 0} title={t("위로")}>↑</button>
+                  <button onClick={() => p.onMove(c.id, 1)} disabled={i === p.chain.length - 1} title={t("아래로")}>↓</button>
+                  <button className="del" onClick={() => p.onRemove(c.id)} title={t("이 단계 삭제")}>✕</button>
                 </span>
               )}
             </li>
@@ -88,21 +90,21 @@ export function RecipeList(p: RecipeListProps) {
 
       {p.chain.length === 0 && (
         <p className="empty">
-          아직 단계가 없습니다.
+          {t("아직 단계가 없습니다.")}
           <br />
-          아래에서 <b>기판</b>부터 추가해 보세요.
+          {rich(t("아래에서 **기판**부터 추가해 보세요."))}
         </p>
       )}
 
       <div className="addwrap">
         <button className="add" onClick={() => setAdding((v) => !v)}>
-          {adding ? "닫기" : "+ 단계 추가"}
+          {adding ? t("닫기") : t("+ 단계 추가")}
         </button>
         {adding && (
           <div className="addmenu">
             {Object.entries(GROUPED).map(([cat, specs]) => (
               <div key={cat} className="addgroup">
-                <span className="cat">{cat}</span>
+                <span className="cat">{t(cat)}</span>
                 {specs.map((s) => (
                   <button
                     key={s.type}

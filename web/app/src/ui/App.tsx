@@ -45,6 +45,8 @@ import { feedbackReady, openFeedback } from "./feedback";
 import { loadState, saveState } from "./persist";
 import { useUndoable } from "./useUndoable";
 import "./styles.css";
+import { t, lang, setLang } from "../i18n";
+import { rich } from "./rich";
 
 const HINT_KEY = "fabsim3d.hint.dismissed";
 /* 안내 카드는 힌트줄과 따로 센다 — 힌트줄을 이미 끈 옛 사용자에게도 한 번은 보여야 한다. */
@@ -377,8 +379,8 @@ export function App() {
   /** 빈 프로젝트로 시작한다. 지금 것을 버리므로 한 번 묻는다. */
   const newBlank = () => {
     setMenu(false);
-    if (project.nodes.length > 0 && !confirm("지금 레시피를 버리고 새로 시작할까요?")) return;
-    const p = newProject("새 프로젝트", project.grid);
+    if (project.nodes.length > 0 && !confirm(t("지금 레시피를 버리고 새로 시작할까요?"))) return;
+    const p = newProject(t("새 프로젝트"), project.grid);
     p.nmPerVoxel = nmPerVoxel;
     resetProject(p);
     goTo(0);
@@ -490,7 +492,7 @@ export function App() {
       },
       serializeProject({ ...project, view: currentView }),
     ).then(({ copied }) => {
-      if (copied) setNotice("레시피를 복사해 뒀습니다 — 폼의 마지막 칸에 붙여 넣어 주세요");
+      if (copied) setNotice(t("레시피를 복사해 뒀습니다 — 폼의 마지막 칸에 붙여 넣어 주세요"));
     });
   };
 
@@ -500,7 +502,7 @@ export function App() {
         <strong className="brand">FabSim3D</strong>
 
         <select value="" onChange={(e) => e.target.value && openExample(e.target.value)}>
-          <option value="">예제 열기…</option>
+          <option value="">{t("예제 열기…")}</option>
           {EXAMPLES.filter((e) => !e.hidden).map((e) => (
             <option key={e.id} value={e.id}>
               {e.title} — {e.summary}
@@ -516,25 +518,34 @@ export function App() {
 
         {/* 폰에는 Ctrl+Z가 없다. 버튼이 없으면 되돌리기가 없는 것과 같다. */}
         <span className="undogroup">
-          <button className="ghost" onClick={undo} disabled={!canUndo} title="되돌리기 (Ctrl+Z)">↶</button>
-          <button className="ghost" onClick={redo} disabled={!canRedo} title="다시 실행 (Ctrl+Shift+Z)">↷</button>
+          <button className="ghost" onClick={undo} disabled={!canUndo} title={t("되돌리기 (Ctrl+Z)")}>↶</button>
+          <button className="ghost" onClick={redo} disabled={!canRedo} title={t("다시 실행 (Ctrl+Shift+Z)")}>↷</button>
         </span>
 
         <span className="spacer" />
-        {sim.busy && <span className="meta">계산 중…</span>}
+        {sim.busy && <span className="meta">{t("계산 중…")}</span>}
+
+        {/* 단추에는 지금 언어가 아니라 바꿀 언어를 적는다 — 누르면 무엇이 되는지가 보여야 한다. */}
+        <button
+          className="ghost lang"
+          onClick={() => setLang(lang === "ko" ? "en" : "ko")}
+          title={lang === "ko" ? "Switch to English" : "한국어로 바꾸기"}
+        >
+          {lang === "ko" ? "EN" : "한"}
+        </button>
 
         {/* 부차적인 것은 메뉴 안으로 — 상단에 버튼이 여덟 개 늘어서 있으면
             무엇이 중요한지 알 수 없다. */}
         <div className="menuwrap">
-          <button onClick={() => setMenu((v) => !v)} title="더 보기">⋯</button>
+          <button onClick={() => setMenu((v) => !v)} title={t("더 보기")}>⋯</button>
           {menu && (
             <div className="menu" onMouseLeave={() => setMenu(false)}>
-              <button onClick={newBlank}>새 프로젝트</button>
-              <button onClick={save}>프로젝트 저장</button>
-              <button onClick={() => fileRef.current?.click()}>프로젝트 열기</button>
+              <button onClick={newBlank}>{t("새 프로젝트")}</button>
+              <button onClick={save}>{t("프로젝트 저장")}</button>
+              <button onClick={() => fileRef.current?.click()}>{t("프로젝트 열기")}</button>
               <hr />
-              <button onClick={() => { setModal("mask"); setMenu(false); }}>마스크 편집</button>
-              <button onClick={() => { setModal("library"); setMenu(false); }}>재질·공정 표</button>
+              <button onClick={() => { setModal("mask"); setMenu(false); }}>{t("마스크 편집")}</button>
+              <button onClick={() => { setModal("library"); setMenu(false); }}>{t("재질·공정 표")}</button>
               <hr />
               {/* 학생이 보고서에 붙이는 것은 3D 쪽이다. 단면은 2D 패널이 있던
                   시절의 내보내기라 무엇인지 이름에 적어 둔다. */}
@@ -547,7 +558,7 @@ export function App() {
                   setMenu(false);
                 }}
               >
-                3D 화면 PNG 내보내기
+                {t("3D 화면 PNG 내보내기")}
               </button>
               <button
                 disabled={!sim.view}
@@ -561,7 +572,7 @@ export function App() {
                   setMenu(false);
                 }}
               >
-                단면(2D) PNG 내보내기
+                {t("단면(2D) PNG 내보내기")}
               </button>
               <button
                 onClick={() => {
@@ -569,20 +580,20 @@ export function App() {
                   setMenu(false);
                 }}
               >
-                단계표 CSV 내보내기
+                {t("단계표 CSV 내보내기")}
               </button>
               <hr />
-              <button onClick={startTour}>사용법 둘러보기</button>
-              <button onClick={() => { setMenu(false); setWelcome(true); }}>처음 안내 다시 보기</button>
+              <button onClick={startTour}>{t("사용법 둘러보기")}</button>
+              <button onClick={() => { setMenu(false); setWelcome(true); }}>{t("처음 안내 다시 보기")}</button>
               {/*
                 의견 창구가 안 붙어 있으면 단추를 아예 안 낸다. 눌러도 아무 일
                 없는 단추는 없는 것보다 나쁘다 — 보냈다고 생각하고 떠난다.
               */}
-              {feedbackReady() && <button onClick={sendFeedback}>의견 보내기</button>}
+              {feedbackReady() && <button onClick={sendFeedback}>{t("의견 보내기")}</button>}
               <hr />
               {/* 다이 크기와 격자는 기판 단계에 있다. 웨이퍼의 성질이지 메뉴 설정이 아니다. */}
               <div className="menurow dim">
-                다이 크기·격자는 <b>기판</b> 단계에서 정합니다
+                {rich(t("다이 크기·격자는 **기판** 단계에서 정합니다"))}
               </div>
             </div>
           )}
@@ -603,14 +614,14 @@ export function App() {
       {notice && (
         <div className="hintbar">
           {notice}
-          <button onClick={() => setNotice(null)}>닫기</button>
+          <button onClick={() => setNotice(null)}>{t("닫기")}</button>
         </div>
       )}
 
       {hint && !notice && tour === null && (
         <div className="hintbar">
-          왼쪽에서 <b>단계</b>를 고르고 오른쪽 <b>값</b>을 움직여 보세요. 결과는 바로 다시 계산됩니다.
-          <button onClick={dismissHint}>알겠습니다</button>
+          {rich(t("왼쪽에서 **단계**를 고르고 오른쪽 **값**을 움직여 보세요. 결과는 바로 다시 계산됩니다."))}
+          <button onClick={dismissHint}>{t("알겠습니다")}</button>
         </div>
       )}
 
@@ -624,19 +635,19 @@ export function App() {
           ⚠{" "}
           {sim.error.step !== undefined && (
             <b>
-              {sim.error.step + 1}단계 {sim.error.label} —{" "}
+              {t("{0}단계", sim.error.step + 1)} {sim.error.label} —{" "}
             </b>
           )}
           {sim.error.message}
           {sim.error.step !== undefined && (
             <button className="ghost tiny" onClick={() => goTo(sim.error!.step!)}>
-              그 단계 보기
+              {t("그 단계 보기")}
             </button>
           )}
           {/* 오류를 본 그 순간이 의견을 받기 제일 좋은 때다. */}
           {feedbackReady() && (
             <button className="ghost tiny" onClick={sendFeedback}>
-              이 오류 알리기
+              {t("이 오류 알리기")}
             </button>
           )}
         </div>
@@ -650,7 +661,7 @@ export function App() {
       )}
       {/* 좁은 화면 전용 칸 전환. 넓은 화면에서는 CSS가 통째로 숨긴다. */}
       <nav className="panebar">
-        {([["recipe", "레시피"], ["view", "화면"], ["step", "설정"]] as const).map(([k, label]) => (
+        {([["recipe", t("레시피")], ["view", t("화면")], ["step", t("설정")]] as const).map(([k, label]) => (
           <button key={k} className={pane === k ? "on" : ""} onClick={() => setPane(k)}>
             {label}
           </button>
@@ -701,11 +712,11 @@ export function App() {
               }
             />
             <span className="spacer" />
-            <label className="toggle" title="바깥과 끊긴 빈 공간을 붉게">
+            <label className="toggle" title={t("바깥과 끊긴 빈 공간을 붉게")}>
               <input type="checkbox" checked={showVoids} onChange={(e) => setShowVoids(e.target.checked)} />
-              보이드
+              {t("보이드")}
             </label>
-            <label className="toggle" title="재질 대신 도펀트 농도를 색으로 — 이온마다 제 색이 있고, 접합면에서 회색을 지난다">
+            <label className="toggle" title={t("재질 대신 도펀트 농도를 색으로 — 이온마다 제 색이 있고, 접합면에서 회색을 지난다")}>
               <input
                 type="checkbox"
                 checked={doping}
@@ -714,12 +725,12 @@ export function App() {
                   if (e.target.checked) { setVoltage(false); setCurrent(false); }
                 }}
               />
-              도핑
+              {t("도핑")}
             </label>
             {sim.measurement && (
               <label
                 className="toggle"
-                title="방금 푼 전위를 색으로 — 낮은 쪽 파랑, 높은 쪽 붉은색. 공핍된 곳은 어둡다"
+                title={t("방금 푼 전위를 색으로 — 낮은 쪽 파랑, 높은 쪽 붉은색. 공핍된 곳은 어둡다")}
               >
                 <input
                   type="checkbox"
@@ -729,13 +740,13 @@ export function App() {
                     if (e.target.checked) { setDoping(false); setCurrent(false); }
                   }}
                 />
-                전압
+                {t("전압")}
               </label>
             )}
             {sim.measurement && (
               <label
                 className="toggle"
-                title="전류가 실제로 흐르는 곳 — 밝을수록 많이 흐른다. 로그 여섯 자릿수. 채널이 열리고 닫히는 것은 이 그림에서 보인다"
+                title={t("전류가 실제로 흐르는 곳 — 밝을수록 많이 흐른다. 로그 여섯 자릿수. 채널이 열리고 닫히는 것은 이 그림에서 보인다")}
               >
                 <input
                   type="checkbox"
@@ -745,7 +756,7 @@ export function App() {
                     if (e.target.checked) { setDoping(false); setVoltage(false); }
                   }}
                 />
-                전류
+                {t("전류")}
               </label>
             )}
             {sim.view?.footprint && (
@@ -753,8 +764,8 @@ export function App() {
                 className="toggle"
                 title={
                   sim.view.footprint === "cells"
-                    ? "탐침이 실제로 잡은 칸을 청록으로 — 마스크가 아니라 구조가 정한 자리다"
-                    : "이 단계의 마스크가 덮는 컬럼을 청록으로. 변경분과 같이 켜면 겨눴는데 아무 일도 안 일어난 자리가 보인다"
+                    ? t("탐침이 실제로 잡은 칸을 청록으로 — 마스크가 아니라 구조가 정한 자리다")
+                    : t("이 단계의 마스크가 덮는 컬럼을 청록으로. 변경분과 같이 켜면 겨눴는데 아무 일도 안 일어난 자리가 보인다")
                 }
               >
                 <input
@@ -762,24 +773,24 @@ export function App() {
                   checked={showFootprint}
                   onChange={(e) => setShowFootprint(e.target.checked)}
                 />
-                {sim.view.footprint === "cells" ? "탐침 자리" : "마스크"}
+                {sim.view.footprint === "cells" ? t("탐침 자리") : t("마스크")}
               </label>
             )}
-            <label className="toggle" title="이번 단계가 더한 곳(초록)과 없앤 곳(자홍)">
+            <label className="toggle" title={t("이번 단계가 더한 곳(초록)과 없앤 곳(자홍)")}>
               <input type="checkbox" checked={showDiff} onChange={(e) => setShowDiff(e.target.checked)} />
-              변경분
+              {t("변경분")}
             </label>
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value as "smooth" | "voxel")}
-              title="부드럽게는 등위면을, 복셀은 면을 그대로 그립니다"
+              title={t("부드럽게는 등위면을, 복셀은 면을 그대로 그립니다")}
             >
-              <option value="smooth">부드럽게</option>
-              <option value="voxel">복셀</option>
+              <option value="smooth">{t("부드럽게")}</option>
+              <option value="voxel">{t("복셀")}</option>
             </select>
             {mode === "smooth" && (
-              <label className="slider" title="클수록 매끄럽지만, 너무 크면 얇은 층이 뭉개집니다">
-                완화 {smooth}
+              <label className="slider" title={t("클수록 매끄럽지만, 너무 크면 얇은 층이 뭉개집니다")}>
+                {t("완화")} {smooth}
                 <input
                   type="range" min={0} max={6} value={smooth}
                   onChange={(e) => setSmooth(Number(e.target.value))}
@@ -799,13 +810,13 @@ export function App() {
                 가운데/전체  가장 잦은 두 자리를 한 번에
             */}
             <span className="slider cutrow">
-              절단
+              {t("절단")}
               <select
                 value={cutAxis}
                 // 축을 바꾸면 값의 범위가 달라진다. 자동으로 되돌려 놔야
                 // 새 축에서도 층 구조가 보이는 자리에서 시작한다.
                 onChange={(e) => { setCutAxis(Number(e.target.value) as 0 | 1 | 2); setCutX(-1); }}
-                title="어느 축으로 자를지"
+                title={t("어느 축으로 자를지")}
               >
                 <option value={0}>x</option>
                 <option value={1}>y</option>
@@ -815,7 +826,7 @@ export function App() {
                 className="ghost tiny"
                 onClick={() => setCutX(Math.max(1, cut - 1))}
                 disabled={cut <= 1}
-                title="한 칸 앞으로 (입력칸에서 ↓ 키도 같습니다)"
+                title={t("한 칸 앞으로 (입력칸에서 ↓ 키도 같습니다)")}
               >
                 ◀
               </button>
@@ -825,14 +836,14 @@ export function App() {
                 max={cutDim}
                 step={1}
                 className="cutnum"
-                title={`이 면보다 바깥을 잘라 내부를 봅니다 (${lengthLabel(cut, nmPerVoxel)})`}
+                title={t("이 면보다 바깥을 잘라 내부를 봅니다 ({0})", lengthLabel(cut, nmPerVoxel))}
                 onChange={setCutX}
               />
               <button
                 className="ghost tiny"
                 onClick={() => setCutX(Math.min(cutDim, cut + 1))}
                 disabled={cut >= cutDim}
-                title="한 칸 뒤로 (입력칸에서 ↑ 키도 같습니다)"
+                title={t("한 칸 뒤로 (입력칸에서 ↑ 키도 같습니다)")}
               >
                 ▶
               </button>
@@ -850,17 +861,17 @@ export function App() {
                 <button
                   className="ghost tiny"
                   onClick={() => setCutX(Math.max(1, Math.round(cutDim / 2)))}
-                  title="가운데를 자릅니다 — 대부분의 구조가 거기 있습니다"
+                  title={t("가운데를 자릅니다 — 대부분의 구조가 거기 있습니다")}
                 >
-                  가운데
+                  {t("가운데")}
                 </button>
               ) : (
                 <button
                   className="ghost tiny"
                   onClick={() => setCutX(-1)}
-                  title="자르지 않은 온전한 형상으로 되돌립니다"
+                  title={t("자르지 않은 온전한 형상으로 되돌립니다")}
                 >
-                  전체
+                  {t("전체")}
                 </button>
               )}
               <i className="nm">{lengthLabel(cut, nmPerVoxel)}</i>
@@ -877,8 +888,8 @@ export function App() {
           ) : (
             <div className="placeholder">
               {sim.chain.length === 0
-                ? "왼쪽에서 첫 단계를 추가하거나 예제를 열어 보세요."
-                : "계산 중…"}
+                ? t("왼쪽에서 첫 단계를 추가하거나 예제를 열어 보세요.")
+                : t("계산 중…")}
             </div>
           )}
 

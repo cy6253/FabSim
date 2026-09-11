@@ -7,6 +7,7 @@
  */
 import { EMPTY } from "../materials";
 import type { Library } from "../library";
+import { t } from "../../i18n";
 
 export interface LayerSpan {
   material: number;
@@ -43,7 +44,7 @@ export function columnStack(
     if (m === cur) continue;
     out.push({
       material: cur,
-      name: cur === EMPTY ? "빈 공간" : lib.mat.name[cur] ?? String(cur),
+      name: cur === EMPTY ? t("빈 공간") : lib.mat.name[cur] ?? String(cur),
       from: z + 1,
       to: end,
       thickness: end - z,

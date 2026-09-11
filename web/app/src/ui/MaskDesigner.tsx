@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   fieldLabel, nmPerVoxelOf, packMask, unpackMask, type MaskAsset, type Project,
 } from "../core/project/types";
+import { t } from "../i18n";
 
 type Tool = "rect" | "ellipse" | "poly";
 
@@ -230,7 +231,7 @@ export function MaskDesigner({ project, onChange, onClose }: MaskDesignerProps) 
   const addMask = () => {
     const id = `m${Date.now().toString(36)}`;
     const w = project.grid.nx, h = project.grid.ny;
-    const m: MaskAsset = packMask(id, `마스크 ${project.masks.length + 1}`, w, h, new Uint8Array(w * h));
+    const m: MaskAsset = packMask(id, t("마스크 {0}", project.masks.length + 1), w, h, new Uint8Array(w * h));
     onChange({ ...project, masks: [...project.masks, m] });
     setSelId(id);
   };
@@ -322,25 +323,25 @@ export function MaskDesigner({ project, onChange, onClose }: MaskDesignerProps) 
     <div className="modal" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal-box wide">
         <header>
-          <h2>마스크 디자이너</h2>
-          <button onClick={onClose}>닫기</button>
+          <h2>{t("마스크 디자이너")}</h2>
+          <button onClick={onClose}>{t("닫기")}</button>
         </header>
 
         <div className="masktools">
           {/* 마스크 한 칸 = 격자 한 칸이다. 예전에는 여기서 격자를 늘릴 수 있었는데,
               다이 크기는 마스크가 아니라 웨이퍼의 성질이라 기판 단계로 옮겼다.
               대신 지금 무엇을 그리고 있는지는 여기서 바로 보여야 한다. */}
-          <span className="menurow dim" title="다이 크기와 격자는 기판 단계에서 정합니다">
-            {project.grid.nx}×{project.grid.ny} 칸 · {fieldLabel(project.grid, nmPerVoxelOf(project))}
+          <span className="menurow dim" title={t("다이 크기와 격자는 기판 단계에서 정합니다")}>
+            {t("{0}×{1}칸 · {2}", project.grid.nx, project.grid.ny, fieldLabel(project.grid, nmPerVoxelOf(project)))}
           </span>
           <span className="spacer" />
           <select value={selId ?? ""} onChange={(e) => setSelId(e.target.value || null)}>
-            {project.masks.length === 0 && <option value="">(마스크 없음)</option>}
+            {project.masks.length === 0 && <option value="">{t("(마스크 없음)")}</option>}
             {project.masks.map((m) => (
               <option key={m.id} value={m.id}>{m.name} · {m.w}×{m.h}</option>
             ))}
           </select>
-          <button onClick={addMask}>새 마스크</button>
+          <button onClick={addMask}>{t("새 마스크")}</button>
           {asset && (
             <>
               <input
@@ -355,7 +356,7 @@ export function MaskDesigner({ project, onChange, onClose }: MaskDesignerProps) 
                   })
                 }
               />
-              <button className="danger" onClick={removeMask}>삭제</button>
+              <button className="danger" onClick={removeMask}>{t("삭제")}</button>
             </>
           )}
         </div>
@@ -365,44 +366,44 @@ export function MaskDesigner({ project, onChange, onClose }: MaskDesignerProps) 
             <div className="masktools">
               <label className="toggle">
                 <input type="radio" checked={tool === "rect"} onChange={() => { setTool("rect"); setPoly([]); }} />
-                사각형
+                {t("사각형")}
               </label>
-              <label className="toggle" title="끌어서 타원. Shift를 누르면 정원이 된다">
+              <label className="toggle" title={t("끌어서 타원. Shift를 누르면 정원이 된다")}>
                 <input
                   type="radio"
                   checked={tool === "ellipse"}
                   onChange={() => { setTool("ellipse"); setPoly([]); }}
                 />
-                원형
+                {t("원형")}
               </label>
               <label className="toggle">
                 <input type="radio" checked={tool === "poly"} onChange={() => setTool("poly")} />
-                다각형
+                {t("다각형")}
               </label>
               <label className="toggle">
                 <input type="checkbox" checked={subtract} onChange={(e) => setSubtract(e.target.checked)} />
-                지우기
+                {t("지우기")}
               </label>
               <label
                 className="slider"
-                title="그리는 도형이 몇 칸 단위로 맞춰지는지. 1로 내리면 한 칸(=복셀 하나)씩 그린다 — 마스크가 담을 수 있는 가장 잘은 크기다"
+                title={t("그리는 도형이 몇 칸 단위로 맞춰지는지. 1로 내리면 한 칸(=복셀 하나)씩 그린다 — 마스크가 담을 수 있는 가장 잘은 크기다")}
               >
-                스냅 {snap === 1 ? "한 칸" : `${snap}칸`}
+                {t("스냅")} {snap === 1 ? t("한 칸") : t("{0}칸", snap)}
                 <input type="range" min={1} max={16} value={snap} onChange={(e) => setSnap(Number(e.target.value))} />
               </label>
-              <label className="slider" title="한 칸을 몇 픽셀로 볼지. 격자가 촘촘하면 키워서 그린다">
-                확대 {scale}×
+              <label className="slider" title={t("한 칸을 몇 픽셀로 볼지. 격자가 촘촘하면 키워서 그린다")}>
+                {t("확대")} {scale}×
                 <input
                   type="range" min={1} max={16} value={scale}
                   onChange={(e) => setZoom(Number(e.target.value))}
                 />
               </label>
               <span className="spacer" />
-              <button onClick={() => transform((v) => (v ? 0 : 1))}>반전</button>
-              <button onClick={() => transform(() => 0)}>비우기</button>
-              <button onClick={exportPNG}>PNG 내보내기</button>
+              <button onClick={() => transform((v) => (v ? 0 : 1))}>{t("반전")}</button>
+              <button onClick={() => transform(() => 0)}>{t("비우기")}</button>
+              <button onClick={exportPNG}>{t("PNG 내보내기")}</button>
               <label className="filebtn">
-                PNG 가져오기
+                {t("PNG 가져오기")}
                 <input
                   type="file"
                   accept="image/*"
@@ -414,7 +415,7 @@ export function MaskDesigner({ project, onChange, onClose }: MaskDesignerProps) 
 
             {project.masks.length > 1 && (
               <div className="masktools refbar">
-                <span className="hint">겹쳐 보기</span>
+                <span className="hint">{t("겹쳐 보기")}</span>
                 {project.masks
                   .filter((m) => m.id !== selId)
                   .map((m, i) => {
@@ -423,7 +424,7 @@ export function MaskDesigner({ project, onChange, onClose }: MaskDesignerProps) 
                       <button
                         key={m.id}
                         className={`chip${on ? "" : " off"}`}
-                        title={on ? "숨깁니다" : "다시 깝니다"}
+                        title={on ? t("숨깁니다") : t("다시 깝니다")}
                         onClick={() =>
                           setRefsOff((prev) => {
                             const n = new Set(prev);
@@ -479,24 +480,24 @@ export function MaskDesigner({ project, onChange, onClose }: MaskDesignerProps) 
             </div>
             <p className="hint">
               {tool === "rect"
-                ? "끌어서 사각형. Shift를 누르면 정사각형입니다."
+                ? t("끌어서 사각형. Shift를 누르면 정사각형입니다.")
                 : tool === "ellipse"
-                  ? "끌어서 타원. Shift를 누르면 정원입니다 — 콘택홀·채널홀이 그 모양입니다."
-                  : "클릭해 꼭짓점을 찍고 더블클릭으로 닫습니다."}
+                  ? t("끌어서 타원. Shift를 누르면 정원입니다 — 콘택홀·채널홀이 그 모양입니다.")
+                  : t("클릭해 꼭짓점을 찍고 더블클릭으로 닫습니다.")}
               {" · "}
-              열린 면적 {openCells.toLocaleString()} / {(asset.w * asset.h).toLocaleString()} (
-              {((openCells / (asset.w * asset.h)) * 100).toFixed(1)}%)
+              {t("열린 면적 {0} / {1} ({2}%)", openCells.toLocaleString(), (asset.w * asset.h).toLocaleString(),
+                ((openCells / (asset.w * asset.h)) * 100).toFixed(1))}
               {(asset.w !== project.grid.nx || asset.h !== project.grid.ny) && (
                 <>
                   {" · "}
-                  <b>격자({project.grid.nx}×{project.grid.ny})와 크기가 달라 실행 시 늘려 씁니다</b>{" "}
-                  <button className="ghost tiny" onClick={resample}>격자에 맞추기</button>
+                  <b>{t("격자({0}×{1})와 크기가 달라 실행 시 늘려 씁니다", project.grid.nx, project.grid.ny)}</b>{" "}
+                  <button className="ghost tiny" onClick={resample}>{t("격자에 맞추기")}</button>
                 </>
               )}
             </p>
           </>
         ) : (
-          <p className="hint">마스크를 만들어 노광·주입 노드에 연결하세요.</p>
+          <p className="hint">{t("마스크를 만들어 노광·주입 노드에 연결하세요.")}</p>
         )}
       </div>
     </div>

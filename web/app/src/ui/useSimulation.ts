@@ -19,6 +19,7 @@ import { sortDiagnostics } from "../core/education/diagnostics";
 import type { FromWorker, StepMeta, ToWorker, ViewOptions } from "../worker/protocol";
 import type { Diagnostic } from "../core/education/diagnostics";
 import type { ElectrodeOverlap, MeasurePoint, MeasureRequest } from "../core/runner/executor";
+import { lang } from "../i18n";
 
 export interface ViewData {
   step: number;
@@ -165,7 +166,8 @@ export function useSimulation(project: Project, viewOpts: ViewOptions): SimState
   }, [project, graph, activeLeaf]);
 
   useEffect(() => {
-    const w = new Worker(new URL("../worker/sim.worker.ts", import.meta.url), { type: "module" });
+    // 워커에는 localStorage가 없다. 언어는 이름으로 넘긴다 — 진단 문장이 거기서 만들어진다.
+    const w = new Worker(new URL("../worker/sim.worker.ts", import.meta.url), { type: "module", name: lang });
     workerRef.current = w;
     w.onmessage = (ev: MessageEvent<FromWorker>) => {
       const m = ev.data;

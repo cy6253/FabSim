@@ -14,6 +14,7 @@ import { Measure, type PaintMode, type SweepSetting } from "./Measure";
 import type { Library } from "../core/library";
 import type { Diagnostic } from "../core/education/diagnostics";
 import type { Measurement, ViewData } from "./useSimulation";
+import { t } from "../i18n";
 
 type Tab = "diag" | "doping" | "probe" | "measure";
 
@@ -48,15 +49,15 @@ export function Details(p: {
   const tabs: { id: Tab; label: string; badge?: number; tone?: "err" | "warn" }[] = [
     {
       id: "diag",
-      label: "진단",
+      label: t("진단"),
       badge: errs + warns || undefined,
       tone: errs > 0 ? "err" : warns > 0 ? "warn" : undefined,
     },
-    { id: "doping", label: "도핑 그래프" },
-    { id: "probe", label: "프로브" },
+    { id: "doping", label: t("도핑 그래프") },
+    { id: "probe", label: t("프로브") },
     // 전극이 있으면 몇 개인지 배지로 알려 준다 — 레시피에 전극을 놓고도
     // 잴 데가 있다는 걸 모르고 지나가는 것이 이 탭의 가장 큰 위험이다.
-    { id: "measure", label: "측정", badge: p.electrodes.length || undefined },
+    { id: "measure", label: t("측정"), badge: p.electrodes.length || undefined },
   ];
 
   return (
@@ -76,11 +77,11 @@ export function Details(p: {
         <span className="spacer" />
         {(tab === "doping" || tab === "probe") && (
           <span className="pickhint">
-            지점 x {p.probeX} · y {p.sliceY} — 3D를 클릭해 옮깁니다
+            {t("지점 x {0} · y {1} — 3D를 클릭해 옮깁니다", p.probeX, p.sliceY)}
           </span>
         )}
         {tab && (
-          <button className="ghost" onClick={() => setTab(null)} title="접기">▾</button>
+          <button className="ghost" onClick={() => setTab(null)} title={t("접기")}>▾</button>
         )}
       </div>
 

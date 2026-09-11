@@ -22,7 +22,8 @@ const URL = process.argv[3] || process.env.FABSIM_URL || "http://localhost:5173"
 mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1680, height: 1000 } });
+// CI 브라우저는 영어라 앱이 영어로 뜬다. 이 스크립트는 한국어 글자로 단추를 찾으니 한국어로 고정한다.
+const page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: "ko-KR" });
 
 const errors = [];
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

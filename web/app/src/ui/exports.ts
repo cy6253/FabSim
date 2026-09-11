@@ -8,6 +8,7 @@ import { renderSlice } from "../core/render/slice";
 import type { Diagnostic } from "../core/education/diagnostics";
 import type { StepMeta } from "../worker/protocol";
 import type { ViewData } from "./useSimulation";
+import { t } from "../i18n";
 
 function download(blob: Blob, filename: string) {
   const a = document.createElement("a");
@@ -64,7 +65,7 @@ export function exportSlicePNG(name: string, step: number, o: SliceExportOptions
   ctx.drawImage(src, 0, 0, out.width, out.height);
 
   out.toBlob((b) => {
-    if (b) download(b, `${slug(name)}_${step + 1}단계.png`);
+    if (b) download(b, t("{0}_{1}단계.png", slug(name), step + 1));
   }, "image/png");
 }
 
@@ -84,7 +85,7 @@ export async function exportViewPNG(
   const blob = await capture();
   if (!blob) return;
   const ax = ["x", "y", "z"][cut.axis];
-  download(blob, `${slug(name)}_${step + 1}단계_3D_${ax}${cut.at}.png`);
+  download(blob, t("{0}_{1}단계_3D_{2}{3}.png", slug(name), step + 1, ax, cut.at));
 }
 
 /** CSV 한 칸. 쉼표·따옴표·줄바꿈이 들어가도 깨지지 않게 감싼다. */
@@ -106,7 +107,7 @@ export function exportStepsCSV(
   diagnostics: Diagnostic[],
 ) {
   const rows: string[] = [];
-  rows.push(["단계", "노드", "결과", "시간(s)", "주석", "진단"].map(cell).join(","));
+  rows.push([t("단계"), t("노드"), t("결과"), t("시간(s)"), t("주석"), t("진단")].map(cell).join(","));
   chain.forEach((c, i) => {
     const m = meta[i];
     const ds = diagnostics
@@ -117,7 +118,7 @@ export function exportStepsCSV(
       [
         i + 1,
         c.label,
-        m?.note ?? "(미계산)",
+        m?.note ?? t("(미계산)"),
         m ? (m.ms / 1000).toFixed(2) : "",
         c.note ?? "",
         ds,
@@ -128,6 +129,6 @@ export function exportStepsCSV(
   });
   download(
     new Blob(["﻿" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" }),
-    `${slug(name)}_단계표.csv`,
+    t("{0}_단계표.csv", slug(name)),
   );
 }

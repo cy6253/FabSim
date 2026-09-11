@@ -37,6 +37,7 @@ import { chainTo, indexGraph, type GraphIndex } from "../project/graph";
 import { libraryOf } from "../project/serialize";
 import { unpackMask, nmPerVoxelOf, type Project, type RecipeNode } from "../project/types";
 import { rleEncode, rleDecode, rleBytes, type RLE } from "./snapshot";
+import { t } from "../../i18n";
 
 /** 한 단계의 결과. 화면이 스크럽할 때 읽는 것. */
 export interface Frame {
@@ -215,7 +216,7 @@ export interface MeasureResult {
 
 export class Cancelled extends Error {
   constructor() {
-    super("계산이 취소되었습니다");
+    super(t("계산이 취소되었습니다"));
     this.name = "Cancelled";
   }
 }
@@ -754,7 +755,7 @@ export class Executor {
       const reach = String(n.params.reach ?? "metal") as ElectrodeReach;
       out.push({
         nodeId: n.id,
-        name: String(n.params.name ?? "전극"),
+        name: String(n.params.name ?? t("전극")),
         volts: Number(n.params.volts ?? 0),
         reach,
         cells: electrodeCells(this.sim, mat, this.maskFor(n), reach),
@@ -775,7 +776,7 @@ export class Executor {
   ): MeasureResult {
     const t0 = Date.now();
     const frames = this.run(req.leaf, { upTo: req.upTo, cancelled: opt.cancelled });
-    if (!frames.length) throw new Error("계산된 단계가 없습니다");
+    if (!frames.length) throw new Error(t("계산된 단계가 없습니다"));
     const f = frames[frames.length - 1];
     const step = frames.length - 1;
     const mat = this.materialOf(f);
@@ -783,7 +784,7 @@ export class Executor {
     const els = this.electrodesAt(req.leaf, step, mat);
     if (els.length < 2)
       throw new Error(
-        `전극이 ${els.length}개입니다. 전류가 흐르려면 최소 둘이 필요합니다 — 레시피에 전극 노드를 더하세요`,
+        t("전극이 {0}개입니다. 전류가 흐르려면 최소 둘이 필요합니다 — 레시피에 전극 노드를 더하세요", els.length),
       );
 
     /*
@@ -812,10 +813,10 @@ export class Executor {
 
     const openSet = new Set(req.open ?? []);
     if (req.sweepId && openSet.has(req.sweepId))
-      throw new Error("훑을 전극은 열어 둘 수 없습니다 — 훑는다는 것이 곧 전압을 거는 것입니다");
+      throw new Error(t("훑을 전극은 열어 둘 수 없습니다 — 훑는다는 것이 곧 전압을 거는 것입니다"));
     if (els.length - openSet.size < 2)
       throw new Error(
-        `전압을 건 전극이 ${els.length - openSet.size}개입니다. 전류가 흐르려면 최소 둘에 전압을 걸어야 합니다 — 열어 둔 것을 하나 닫으세요`,
+        t("전압을 건 전극이 {0}개입니다. 전류가 흐르려면 최소 둘에 전압을 걸어야 합니다 — 열어 둔 것을 하나 닫으세요", els.length - openSet.size),
       );
 
     const npt = Math.max(1, Math.min(41, req.points ?? 1));
@@ -954,47 +955,47 @@ export class Executor {
     const str = (k: string) => String(p[k]);
     const matId = (k: string) => {
       const i = lib.mat.index[str(k)];
-      if (i === undefined) throw new Error(`노드 '${n.id}'가 모르는 재질을 씁니다: ${str(k)}`);
+      if (i === undefined) throw new Error(t("노드 '{0}'가 모르는 재질을 씁니다: {1}", n.id, str(k)));
       return i;
     };
 
     switch (n.type) {
       case "substrate": {
         opSubstrate(s, mat, phi, matId("material"), num("thickness"));
-        return `두께 ${num("thickness")}`;
+        return t("두께 {0}", num("thickness"));
       }
       case "deposit": {
         const method = lib.proc.byId.deposition[str("method")];
         const cov = num("coverage") >= 0 ? num("coverage") : (method?.coverage ?? 1);
         const r = opDeposit(s, mat, phi, matId("material"), num("thickness"), cov, method?.directionality ?? 1);
-        return `성장 ${r.n.toLocaleString()} · 커버리지 ${cov} · ${r.note}`;
+        return t("성장 {0} · 커버리지 {1} · {2}", r.n.toLocaleString(), cov, r.note);
       }
       case "etch": {
         const et = lib.proc.byId.etchant[str("etchant")];
-        if (!et) throw new Error(`노드 '${n.id}'가 모르는 식각액을 씁니다: ${str("etchant")}`);
+        if (!et) throw new Error(t("노드 '{0}'가 모르는 식각액을 씁니다: {1}", n.id, str("etchant")));
         const aniso = num("anisotropy") >= 0 ? num("anisotropy") : et.anisotropy;
         // 식각액마다 속도가 다르다. 표가 baseRate로 그걸 적고 있었는데 코어가
         // 안 읽어서, 같은 10초에 BOE와 RIE가 같은 깊이를 팠다.
         const rate = et.baseRate > 0 ? et.baseRate : 1;
         const r = opEtch(s, mat, phi, selectivityOf(lib, et.id), num("seconds") * rate, aniso);
-        const speed = rate === 1 ? "" : ` · 속도 ×${rate}`;
-        return `제거 ${r.removed.toLocaleString()} · 이방성 ${aniso}${speed} · FMM ${((r.touched / s.N) * 100).toFixed(1)}%`;
+        const speed = rate === 1 ? "" : t(" · 속도 ×{0}", rate);
+        return t("제거 {0} · 이방성 {1}{2} · FMM {3}%", r.removed.toLocaleString(), aniso, speed, ((r.touched / s.N) * 100).toFixed(1));
       }
       case "prCoat": {
         const nn = opPRCoat(s, mat, phi, num("thickness"), num("planarization"));
-        return `PR ${nn.toLocaleString()} · 평탄화 ${num("planarization")}`;
+        return t("PR {0} · 평탄화 {1}", nn.toLocaleString(), num("planarization"));
       }
       case "expose": {
         const nn = opExpose(s, mat, this.maskFor(n), num("dx"), num("dy"));
-        return `노광 ${nn.toLocaleString()} · 오프셋 (${num("dx")}, ${num("dy")})`;
+        return t("노광 {0} · 오프셋 ({1}, {2})", nn.toLocaleString(), num("dx"), num("dy"));
       }
       case "develop": {
         const positive = str("tone") === "positive";
         const nn = opDevelop(s, mat, phi, positive);
-        return `${positive ? "positive" : "negative"} · 제거 ${nn.toLocaleString()}`;
+        return t("{0} · 제거 {1}", positive ? "positive" : "negative", nn.toLocaleString());
       }
       case "strip": {
-        return `제거 ${opStrip(s, mat, phi).toLocaleString()}`;
+        return t("제거 {0}", opStrip(s, mat, phi).toLocaleString());
       }
       case "cmp": {
         const r = opCMP(
@@ -1002,14 +1003,14 @@ export class Executor {
           stopLayersOf(lib, str("slurry")),
           removalOf(lib, str("slurry")),
         );
-        const dish = r.dish > 0 ? ` · 디싱 ${r.dish}` : "";
-        const ero = r.eroded > 0 ? ` · 침식 ${r.eroded.toLocaleString()}` : "";
-        return `절단 z${r.cut} · 제거 ${r.n.toLocaleString()}${dish}${ero}`;
+        const dish = r.dish > 0 ? t(" · 디싱 {0}", r.dish) : "";
+        const ero = r.eroded > 0 ? t(" · 침식 {0}", r.eroded.toLocaleString()) : "";
+        return t("절단 z{0} · 제거 {1}{2}{3}", r.cut, r.n.toLocaleString(), dish, ero);
       }
       case "implant": {
         this.doped = true;
         const sp = lib.sp.index[str("species")];
-        if (sp === undefined) throw new Error(`노드 '${n.id}'가 모르는 도펀트를 씁니다: ${str("species")}`);
+        if (sp === undefined) throw new Error(t("노드 '{0}'가 모르는 도펀트를 씁니다: {1}", n.id, str("species")));
         const into = new Float64Array(256);
         const d = opImplant(
           s, mat, conc, sp, this.maskFor(n),
@@ -1018,14 +1019,14 @@ export class Executor {
         let inResist = 0;
         for (let m = 0; m < lib.mat.count; m++) if (lib.mat.isResist[m]) inResist += into[m];
         this.lastImplantInResist = d > 0 ? inResist / d : 0;
-        return `${str("species")} 도즈 ${d.toFixed(1)} · Rp ${num("rp")}`;
+        return t("{0} 도즈 {1} · Rp {2}", str("species"), d.toFixed(1), num("rp"));
       }
       case "anneal": {
         const tC = num("temperature"), sec = num("seconds");
         const pl = annealPlan(lib.sp, tC, sec, this.nmPerVoxel);
         opAnneal(s, mat, conc, pl.steps, pl.dt, pl.rel);
         // 학생이 볼 것은 노브 둘과 그 결과인 확산 폭이다. 스텝 수는 솔버 사정이다.
-        return `${tC}°C ${sec}s · 확산 폭 σ ${Math.sqrt(2 * pl.Dt).toFixed(1)}복셀`;
+        return t("{0}°C {1}s · 확산 폭 σ {2}복셀", tC, sec, Math.sqrt(2 * pl.Dt).toFixed(1));
       }
       case "oxidize": {
         const r = opOxidize(s, mat, phi, conc, str("condition"), num("seconds"));
@@ -1052,25 +1053,25 @@ export class Executor {
         const grew = (r.x - r.x0).toFixed(2);
         const th =
           r.x0 > 0
-            ? `이번 +${grew} (이미 있던 ${r.x0.toFixed(2)}을 지나서)`
-            : `두께 ${r.x.toFixed(2)}`;
-        return `${th} · 소비 ${r.c.toLocaleString()} · 성장 ${r.g.toLocaleString()}`;
+            ? t("이번 +{0} (이미 있던 {1}을 지나서)", grew, r.x0.toFixed(2))
+            : t("두께 {0}", r.x.toFixed(2));
+        return t("{0} · 소비 {1} · 성장 {2}", th, r.c.toLocaleString(), r.g.toLocaleString());
       }
       case "electrode": {
         // 구조를 하나도 안 바꾼다. 프레임은 앞 단계와 같고, 이 노드가 남기는
         // 것은 "여기에 탐침이 있다"는 사실뿐이다 — 그걸 읽는 것은 측정이다.
         const cells = electrodeCells(s, mat, this.maskFor(n), str("reach") as ElectrodeReach);
         return cells.length
-          ? `${str("name")} · ${num("volts")}V · ${cells.length.toLocaleString()}칸`
-          : `${str("name")} · 마스크 아래에 닿을 것이 없습니다`;
+          ? t("{0} · {1}V · {2}칸", str("name"), num("volts"), cells.length.toLocaleString())
+          : t("{0} · 마스크 아래에 닿을 것이 없습니다", str("name"));
       }
       case "silicide": {
         const rec = silicideOf(lib, str("recipe"));
         const r = opSilicide(s, mat, phi, num("thickness"), rec.siFraction, rec);
-        return `반도체 ${r.si.toLocaleString()} + 금속 ${r.me.toLocaleString()}`;
+        return t("반도체 {0} + 금속 {1}", r.si.toLocaleString(), r.me.toLocaleString());
       }
       default:
-        throw new Error(`실행기가 모르는 노드 종류: ${n.type}`);
+        throw new Error(t("실행기가 모르는 노드 종류: {0}", n.type));
     }
   }
 }

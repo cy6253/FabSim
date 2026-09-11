@@ -5,9 +5,7 @@
  * "무엇이 잘못됐는지"가 바로 보여야 한다. 그래서 조용히 기본값으로 때우지 않고
  * 어느 노드의 어느 파라미터인지까지 적는다.
  */
-import { buildLibrary, DEFAULT_LIBRARY, type Library, type MaterialDef, type SpeciesDef } from "../library";
-import materialsJson from "../data/materials.json";
-import processesJson from "../data/processes.json";
+import { buildLibrary, DEFAULT_LIBRARY, MATERIALS_DATA, PROCESSES_DATA, type Library } from "../library";
 import { NODE_SPEC_BY_TYPE, defaultParams } from "./nodes";
 import { diffusivity } from "../ops";
 import {
@@ -21,6 +19,7 @@ import {
   type ProjectView,
   fromBase64,
 } from "./types";
+import { t } from "../../i18n";
 
 /** 이 시뮬레이터의 버전. 프로젝트에 기록해 결과 재현성의 근거로 남긴다. */
 export const SIM_VERSION = "0.3.0";
@@ -46,16 +45,16 @@ export const MAX_VOXELS = 4_000_000;
 export const BYTES_PER_VOXEL = 64;
 
 export const GRID_PRESETS: { label: string; grid: GridSpec }[] = [
-  { label: "빠르게 (0.28M)", grid: { nx: 96, ny: 48, nz: 60 } },
-  { label: "기본 (1.08M)", grid: { nx: 176, ny: 64, nz: 96 } },
-  { label: "넓게 (1.54M)", grid: { nx: 240, ny: 100, nz: 64 } },
-  { label: "정밀 (2.15M)", grid: { nx: 224, ny: 80, nz: 120 } },
+  { label: t("빠르게 (0.28M)"), grid: { nx: 96, ny: 48, nz: 60 } },
+  { label: t("기본 (1.08M)"), grid: { nx: 176, ny: 64, nz: 96 } },
+  { label: t("넓게 (1.54M)"), grid: { nx: 240, ny: 100, nz: 64 } },
+  { label: t("정밀 (2.15M)"), grid: { nx: 224, ny: 80, nz: 120 } },
   // 마스크는 nx × ny 다. 회로 배치를 그리려면 y가 넉넉해야 하는데, 위 프리셋들은
   // 단면 실습에 맞춰 y가 얇다. 높이를 줄여 그 몫을 평면에 준다.
-  { label: "레이아웃 (1.79M)", grid: { nx: 200, ny: 160, nz: 56 } },
+  { label: t("레이아웃 (1.79M)"), grid: { nx: 200, ny: 160, nz: 56 } },
 ];
 
-export function newProject(name = "새 프로젝트", grid: GridSpec = DEFAULT_GRID): Project {
+export function newProject(name = t("새 프로젝트"), grid: GridSpec = DEFAULT_GRID): Project {
   return {
     format: PROJECT_FORMAT,
     version: PROJECT_VERSION,
@@ -69,44 +68,44 @@ export function newProject(name = "새 프로젝트", grid: GridSpec = DEFAULT_G
 }
 
 function bad(msg: string): never {
-  throw new Error(`프로젝트를 읽을 수 없습니다 — ${msg}`);
+  throw new Error(t("프로젝트를 읽을 수 없습니다 — {0}", msg));
 }
 
 function checkGrid(g: unknown): GridSpec {
   const o = g as GridSpec;
-  if (!o || typeof o !== "object") bad("격자 정보가 없습니다");
+  if (!o || typeof o !== "object") bad(t("격자 정보가 없습니다"));
   for (const k of ["nx", "ny", "nz"] as const) {
     const v = o[k];
-    if (!Number.isInteger(v) || v < 8 || v > 512) bad(`격자 ${k}가 이상합니다: ${String(v)}`);
+    if (!Number.isInteger(v) || v < 8 || v > 512) bad(t("격자 {0}가 이상합니다: {1}", k, String(v)));
   }
   if (o.nx * o.ny * o.nz > MAX_VOXELS)
     bad(
-      `격자가 너무 큽니다 (${(o.nx * o.ny * o.nz / 1e6).toFixed(1)}M 복셀). ` +
-        `최대 ${(MAX_VOXELS / 1e6).toFixed(0)}M`,
+      t("격자가 너무 큽니다 ({0}M 복셀). ", (o.nx * o.ny * o.nz / 1e6).toFixed(1)) +
+        t("최대 {0}M", (MAX_VOXELS / 1e6).toFixed(0)),
     );
   return { nx: o.nx, ny: o.ny, nz: o.nz };
 }
 
 function checkNode(raw: unknown, i: number): RecipeNode {
   const n = raw as RecipeNode;
-  if (!n || typeof n !== "object") bad(`${i}번째 노드가 객체가 아닙니다`);
-  if (typeof n.id !== "string" || !n.id) bad(`${i}번째 노드에 id가 없습니다`);
+  if (!n || typeof n !== "object") bad(t("{0}번째 노드가 객체가 아닙니다", i));
+  if (typeof n.id !== "string" || !n.id) bad(t("{0}번째 노드에 id가 없습니다", i));
   const spec = NODE_SPEC_BY_TYPE[n.type];
-  if (!spec) bad(`노드 '${n.id}'의 종류를 모릅니다: ${String(n.type)}`);
+  if (!spec) bad(t("노드 '{0}'의 종류를 모릅니다: {1}", n.id, String(n.type)));
 
   // 빠진 파라미터는 기본값으로 채우고, 있는 값은 종류만 확인한다.
   const params = { ...defaultParams(n.type), ...(n.params ?? {}) };
   for (const p of spec.params) {
     const v = params[p.key];
     if (p.kind === "number" && typeof v !== "number")
-      bad(`노드 '${n.id}'의 ${p.label}이 숫자가 아닙니다: ${String(v)}`);
+      bad(t("노드 '{0}'의 {1}이 숫자가 아닙니다: {2}", n.id, p.label, String(v)));
     if (p.kind === "select" && typeof v !== "string")
-      bad(`노드 '${n.id}'의 ${p.label}이 문자열이 아닙니다: ${String(v)}`);
+      bad(t("노드 '{0}'의 {1}이 문자열이 아닙니다: {2}", n.id, p.label, String(v)));
     if (p.kind === "boolean" && typeof v !== "boolean")
-      bad(`노드 '${n.id}'의 ${p.label}이 참/거짓이 아닙니다: ${String(v)}`);
+      bad(t("노드 '{0}'의 {1}이 참/거짓이 아닙니다: {2}", n.id, p.label, String(v)));
     if (p.kind === "text") {
       if (typeof v !== "string")
-        bad(`노드 '${n.id}'의 ${p.label}이 문자열이 아닙니다: ${String(v)}`);
+        bad(t("노드 '{0}'의 {1}이 문자열이 아닙니다: {2}", n.id, p.label, String(v)));
       // 남이 준 파일이 여기로 들어온다. 길이를 안 막으면 이름 하나가 화면을 다 먹는다.
       if ((v as string).length > (p.maxLength ?? 64))
         params[p.key] = (v as string).slice(0, p.maxLength ?? 64);
@@ -130,8 +129,8 @@ const MASK_MAX_CELLS = 4_000_000;
 
 function checkMask(raw: unknown, i: number): MaskAsset {
   const m = raw as MaskAsset;
-  if (!m || typeof m !== "object") bad(`${i}번째 마스크가 객체가 아닙니다`);
-  if (typeof m.id !== "string" || !m.id) bad(`${i}번째 마스크에 id가 없습니다`);
+  if (!m || typeof m !== "object") bad(t("{0}번째 마스크가 객체가 아닙니다", i));
+  if (typeof m.id !== "string" || !m.id) bad(t("{0}번째 마스크에 id가 없습니다", i));
   /*
    * 크기를 여기서 막지 않으면 파일은 멀쩡히 열리고 **나중에** 터진다.
    * 100000×100000짜리를 넣어 두면 unpackMask가 100억 칸을 잡으려 들어 탭이
@@ -140,10 +139,10 @@ function checkMask(raw: unknown, i: number): MaskAsset {
    */
   if (!Number.isInteger(m.w) || !Number.isInteger(m.h) ||
       m.w < 1 || m.h < 1 || m.w > MASK_MAX_SIDE || m.h > MASK_MAX_SIDE)
-    bad(`마스크 '${m.id}'의 크기가 이상합니다: ${String(m.w)}×${String(m.h)}`);
+    bad(t("마스크 '{0}'의 크기가 이상합니다: {1}×{2}", m.id, String(m.w), String(m.h)));
   if (m.w * m.h > MASK_MAX_CELLS)
-    bad(`마스크 '${m.id}'가 너무 큽니다 (${((m.w * m.h) / 1e6).toFixed(1)}M 칸). 최대 ${MASK_MAX_CELLS / 1e6}M`);
-  if (typeof m.bits !== "string") bad(`마스크 '${m.id}'에 비트맵이 없습니다`);
+    bad(t("마스크 '{0}'가 너무 큽니다 ({1}M 칸). 최대 {2}M", m.id, ((m.w * m.h) / 1e6).toFixed(1), MASK_MAX_CELLS / 1e6));
+  if (typeof m.bits !== "string") bad(t("마스크 '{0}'에 비트맵이 없습니다", m.id));
   /*
    * 비트가 모자라면 `unpackMask`가 없는 바이트를 읽어 조용히 0으로 채운다 —
    * 잘린 파일이 "전부 막힌 마스크"가 되어 열린다. 그건 오류가 아니라 **다른
@@ -154,10 +153,10 @@ function checkMask(raw: unknown, i: number): MaskAsset {
   try {
     have = fromBase64(m.bits).length;
   } catch {
-    bad(`마스크 '${m.id}'의 비트맵을 읽을 수 없습니다`);
+    bad(t("마스크 '{0}'의 비트맵을 읽을 수 없습니다", m.id));
   }
   if (have < need)
-    bad(`마스크 '${m.id}'의 비트맵이 잘렸습니다 (${have}바이트, ${need}바이트 필요)`);
+    bad(t("마스크 '{0}'의 비트맵이 잘렸습니다 ({1}바이트, {2}바이트 필요)", m.id, have, need));
   return { id: m.id, name: m.name ?? m.id, w: m.w, h: m.h, bits: m.bits };
 }
 
@@ -188,17 +187,17 @@ function migrateAnneal(raw: unknown): unknown {
 
 export function validateProject(raw: unknown): Project {
   const p = raw as Project;
-  if (!p || typeof p !== "object") bad("JSON이 객체가 아닙니다");
-  if (p.format !== PROJECT_FORMAT) bad(`형식이 다릅니다: ${String(p.format)}`);
-  if (typeof p.version !== "number") bad("버전이 없습니다");
+  if (!p || typeof p !== "object") bad(t("JSON이 객체가 아닙니다"));
+  if (p.format !== PROJECT_FORMAT) bad(t("형식이 다릅니다: {0}", String(p.format)));
+  if (typeof p.version !== "number") bad(t("버전이 없습니다"));
   if (p.version > PROJECT_VERSION)
-    bad(`더 새 버전의 파일입니다 (${p.version} > ${PROJECT_VERSION}). 시뮬레이터를 업데이트하세요`);
+    bad(t("더 새 버전의 파일입니다 ({0} > {1}). 시뮬레이터를 업데이트하세요", p.version, PROJECT_VERSION));
 
   // 이주가 **먼저**다. checkNode가 기본값을 채우고 나면 옛 노브인지 알 수 없다.
   const nodes = (p.nodes ?? []).map((n, i) => checkNode(migrateAnneal(n), i));
   const ids = new Set<string>();
   for (const n of nodes) {
-    if (ids.has(n.id)) bad(`노드 id가 중복입니다: ${n.id}`);
+    if (ids.has(n.id)) bad(t("노드 id가 중복입니다: {0}", n.id));
     ids.add(n.id);
   }
   const masks = (p.masks ?? []).map(checkMask);
@@ -209,7 +208,7 @@ export function validateProject(raw: unknown): Project {
   return {
     format: PROJECT_FORMAT,
     version: PROJECT_VERSION,
-    name: typeof p.name === "string" ? p.name : "이름 없음",
+    name: typeof p.name === "string" ? p.name : t("이름 없음"),
     simVersion: typeof p.simVersion === "string" ? p.simVersion : "unknown",
     grid: checkGrid(p.grid),
     ...(Number.isFinite(p.nmPerVoxel) && (p.nmPerVoxel as number) > 0
@@ -249,7 +248,7 @@ export function parseProject(json: string): Project {
   try {
     raw = JSON.parse(json);
   } catch (e) {
-    bad(`JSON 구문 오류: ${(e as Error).message}`);
+    bad(t("JSON 구문 오류: {0}", (e as Error).message));
   }
   return validateProject(raw);
 }
@@ -265,8 +264,8 @@ export function serializeProject(p: Project): string {
 export function libraryOf(p: Project): Library {
   const ov = p.library;
   if (!ov || Object.keys(ov).length === 0) return DEFAULT_LIBRARY;
-  const base = materialsJson as unknown as { materials: MaterialDef[]; species: SpeciesDef[] };
-  const proc = processesJson as unknown as Parameters<typeof buildLibrary>[1];
+  const base = MATERIALS_DATA;
+  const proc = PROCESSES_DATA;
   return buildLibrary(
     {
       materials: ov.materials ?? base.materials,
@@ -285,8 +284,8 @@ export function libraryOf(p: Project): Library {
 
 /** 기본 라이브러리의 원본 정의 — 편집 UI가 출발점으로 쓴다. */
 export function baseLibraryData() {
-  const base = materialsJson as unknown as { materials: MaterialDef[]; species: SpeciesDef[] };
-  const proc = processesJson as unknown as Parameters<typeof buildLibrary>[1];
+  const base = MATERIALS_DATA;
+  const proc = PROCESSES_DATA;
   return {
     materials: base.materials,
     species: base.species,

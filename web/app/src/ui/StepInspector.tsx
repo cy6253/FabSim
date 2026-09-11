@@ -17,6 +17,8 @@ import type { Library } from "../core/library";
 import { lengthLabel, nmPerVoxelOf, type Project, type RecipeNode } from "../core/project/types";
 import { GridFields } from "./GridFields";
 import { NumberEntry } from "./NumberEntry";
+import { t } from "../i18n";
+import { rich } from "./rich";
 
 export function StepInspector(p: {
   project: Project;
@@ -31,7 +33,7 @@ export function StepInspector(p: {
   if (!p.node) {
     return (
       <aside className="stepinspector">
-        <p className="hint">단계를 고르면 여기에 조절할 값이 나옵니다.</p>
+        <p className="hint">{t("단계를 고르면 여기에 조절할 값이 나옵니다.")}</p>
       </aside>
     );
   }
@@ -69,14 +71,14 @@ export function StepInspector(p: {
       {spec.wantsMask && (
         <label className="field">
           <span>
-            마스크
-            <button className="ghost tiny" onClick={p.onOpenMasks}>편집</button>
+            {t("마스크")}
+            <button className="ghost tiny" onClick={p.onOpenMasks}>{t("편집")}</button>
           </span>
           <select
             value={mask ?? ""}
             onChange={(e) => p.onChange(attachMask(p.project, node.id, e.target.value || null))}
           >
-            <option value="">(전면 개방)</option>
+            <option value="">{t("(전면 개방)")}</option>
             {p.project.masks.map((m) => (
               <option key={m.id} value={m.id}>{m.name}</option>
             ))}
@@ -96,14 +98,14 @@ export function StepInspector(p: {
       {node.type === "oxidize" && (
         <p className="derived">
           {(() => {
-            const t = Number(node.params.seconds);
-            const x = dealGrove(String(node.params.condition), t, 0, dgTableOf(p.lib));
+            const sec = Number(node.params.seconds);
+            const x = dealGrove(String(node.params.condition), sec, 0, dgTableOf(p.lib));
             const cells = Math.max(0, Math.round(x));
             return (
               <>
-                맨 실리콘에서 <b>≈ {x.toFixed(2)} 복셀</b> ({lengthLabel(x, nm)})
-                {cells < 2 && " — 실리콘 한 칸도 못 먹어 아무 일도 안 일어납니다"}
-                {cells >= 2 && ` · 격자 최소는 2칸입니다 (한 칸을 먹으면 ${EXPANSION}칸이 나옵니다)`}
+                {rich(t("맨 실리콘에서 **≈ {0} 복셀** ({1})", x.toFixed(2), lengthLabel(x, nm)))}
+                {cells < 2 && t(" — 실리콘 한 칸도 못 먹어 아무 일도 안 일어납니다")}
+                {cells >= 2 && t(" · 격자 최소는 2칸입니다 (한 칸을 먹으면 {0}칸이 나옵니다)", EXPANSION)}
               </>
             );
           })()}
@@ -123,18 +125,18 @@ export function StepInspector(p: {
               <span>
                 {prm.label}
                 {isAuto ? (
-                  <em className="auto">{prm.autoLabel ?? "자동"}</em>
+                  <em className="auto">{prm.autoLabel ?? t("자동")}</em>
                 ) : (
                   <em>
                     {/* 복셀은 그 자체로는 크기를 안 알려 준다. nm을 같이 적는다. */}
-                    {prm.unit === "복셀" && <i className="nm">{lengthLabel(Number(v), nm)}</i>}
+                    {prm.unit === t("복셀") && <i className="nm">{lengthLabel(Number(v), nm)}</i>}
                     {prm.autoValue !== undefined && (
                       <button
                         className="ghost tiny"
                         onClick={(e) => { e.preventDefault(); set(prm.key, prm.autoValue!); }}
-                        title="자동으로 되돌립니다"
+                        title={t("자동으로 되돌립니다")}
                       >
-                        자동
+                        {t("자동")}
                       </button>
                     )}
                   </em>
@@ -151,7 +153,7 @@ export function StepInspector(p: {
                   min={prm.min}
                   max={pmax}
                   step={prm.step}
-                  placeholder={isAuto ? (prm.autoLabel ?? "자동") : undefined}
+                  placeholder={isAuto ? t("자동") : undefined}
                   onChange={(n) => set(prm.key, n)}
                 />
                 {prm.unit && <b className="unit">{prm.unit}</b>}
@@ -207,11 +209,11 @@ export function StepInspector(p: {
       })}
 
       <label className="field">
-        <span>메모</span>
+        <span>{t("메모")}</span>
         <textarea
           rows={2}
           value={node.note ?? ""}
-          placeholder="여기서 무엇을 보아야 하는지"
+          placeholder={t("여기서 무엇을 보아야 하는지")}
           onChange={(e) => p.onChange(setNote(p.project, node.id, e.target.value))}
         />
       </label>

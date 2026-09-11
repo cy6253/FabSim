@@ -13,6 +13,7 @@ import { dopingProfile, junctionDepth } from "../core/render/slice";
 import { lengthLabel } from "../core/project/types";
 import type { ViewData } from "./useSimulation";
 import type { StepMeta } from "../worker/protocol";
+import { t } from "../i18n";
 
 /* ------------------------------------------------------------------ 범례 */
 
@@ -48,30 +49,30 @@ export function Legend(p: {
      * 밝게 보인다 — 적게 흐르는 전류를 밝게 늘려 보여 주기 때문이다.
      */
     const ramp: [string, string][] = [
-      ["rgb(16,18,30)", "전류가 없는 곳 — 절연체·공핍층·꺼진 채널"],
+      ["rgb(16,18,30)", t("전류가 없는 곳 — 절연체·공핍층·꺼진 채널")],
       ["rgb(99,33,103)", ""],
       ["rgb(216,92,60)", ""],
       ["rgb(246,176,62)", ""],
-      ["rgb(255,246,214)", "가장 많이 흐르는 곳 — 배선과 열린 채널"],
+      ["rgb(255,246,214)", t("가장 많이 흐르는 곳 — 배선과 열린 채널")],
     ];
     return (
       <div className="legend">
-        <span className="chip dim" title="자릿수로 칠한다 — 로그 여섯 자릿수">안 흐름</span>
-        {ramp.map(([c, t], i) => (
-          <span key={i} className="chip swatch" title={t || "로그 여섯 자릿수"}>
+        <span className="chip dim" title={t("자릿수로 칠한다 — 로그 여섯 자릿수")}>{t("안 흐름")}</span>
+        {ramp.map(([c, tip], i) => (
+          <span key={i} className="chip swatch" title={tip || t("로그 여섯 자릿수")}>
             <i style={{ background: c }} />
           </span>
         ))}
-        <span className="chip dim" title="자릿수로 칠한다 — 로그 여섯 자릿수">많이 흐름</span>
-        <span className="chip" title="절연체와 진공 — 어떤 전압을 걸어도 안 통한다. 꺼진 채널(어두운 남색)과는 다르다">
+        <span className="chip dim" title={t("자릿수로 칠한다 — 로그 여섯 자릿수")}>{t("많이 흐름")}</span>
+        <span className="chip" title={t("절연체와 진공 — 어떤 전압을 걸어도 안 통한다. 꺼진 채널(어두운 남색)과는 다르다")}>
           <i style={{ background: "rgb(56,60,66)" }} />
-          안 통함
+          {t("안 통함")}
         </span>
         <span
           className="chip"
-          title="이 측정의 최대 전류밀도. 색은 여기에 대한 상대값이라, 다른 측정과 밝기를 견주려면 이 숫자를 같이 봐야 합니다"
+          title={t("이 측정의 최대 전류밀도. 색은 여기에 대한 상대값이라, 다른 측정과 밝기를 견주려면 이 숫자를 같이 봐야 합니다")}
         >
-          최대 {p.current.peak > 0 ? p.current.peak.toExponential(1) : "0"}
+          {t("최대")} {p.current.peak > 0 ? p.current.peak.toExponential(1) : "0"}
         </span>
       </div>
     );
@@ -81,25 +82,25 @@ export function Legend(p: {
     const { lo, hi } = p.voltage;
     return (
       <div className="legend">
-        <span className="chip" title="전극 중 가장 낮은 전위">
+        <span className="chip" title={t("전극 중 가장 낮은 전위")}>
           <i style={{ background: "rgb(58,122,224)" }} />
           {lo.toFixed(2)} V
         </span>
-        <span className="chip" title="두 전극 사이 — 여기서 전압이 떨어진다">
+        <span className="chip" title={t("두 전극 사이 — 여기서 전압이 떨어진다")}>
           <i style={{ background: "rgb(130,130,138)" }} />
-          중간
+          {t("중간")}
         </span>
-        <span className="chip" title="전극 중 가장 높은 전위">
+        <span className="chip" title={t("전극 중 가장 높은 전위")}>
           <i style={{ background: "rgb(226,86,62)" }} />
           {hi.toFixed(2)} V
         </span>
-        <span className="chip" title="공핍된 곳 — 캐리어를 잃어 전류가 못 지나간다">
+        <span className="chip" title={t("공핍된 곳 — 캐리어를 잃어 전류가 못 지나간다")}>
           <i style={{ background: "rgb(34,45,64)" }} />
-          공핍
+          {t("공핍")}
         </span>
-        <span className="chip" title="절연체와 진공 — 전위가 정의되지 않는다">
+        <span className="chip" title={t("절연체와 진공 — 전위가 정의되지 않는다")}>
           <i style={{ background: "rgb(56,60,66)" }} />
-          안 통함
+          {t("안 통함")}
         </span>
       </div>
     );
@@ -115,15 +116,15 @@ export function Legend(p: {
         {p.lib.sp.key.map((k, i) => {
           const c = p.lib.sp.color[i];
           return (
-            <span key={k} className="chip" title={`${p.lib.sp.name[i]} — 짙을수록 이 색에 가깝습니다`}>
+            <span key={k} className="chip" title={t("{0} — 짙을수록 이 색에 가깝습니다", p.lib.sp.name[i])}>
               <i style={{ background: `rgb(${c[0]},${c[1]},${c[2]})` }} />
               {k}
             </span>
           );
         })}
-        <span className="chip" title="도너와 억셉터가 상쇄된 곳 — 접합면이 여기를 지납니다">
+        <span className="chip" title={t("도너와 억셉터가 상쇄된 곳 — 접합면이 여기를 지납니다")}>
           <i style={{ background: "rgb(45,45,45)" }} />
-          진성·접합
+          {t("진성·접합")}
         </span>
       </div>
     );
@@ -138,7 +139,7 @@ export function Legend(p: {
             key={m}
             className={`chip${off ? " off" : ""}`}
             onClick={() => p.onToggle(m)}
-            title={off ? "숨김 — 클릭하면 다시 보입니다" : "클릭하면 숨깁니다"}
+            title={off ? t("숨김 — 클릭하면 다시 보입니다") : t("클릭하면 숨깁니다")}
           >
             <i style={{ background: `rgb(${c[0]},${c[1]},${c[2]})` }} />
             {MATNAME[m] ?? m}
@@ -146,9 +147,9 @@ export function Legend(p: {
         );
       })}
       {p.voidCount > 0 && (
-        <span className="chip void" title="바깥과 끊긴 빈 공간">
+        <span className="chip void" title={t("바깥과 끊긴 빈 공간")}>
           <i style={{ background: `rgb(${VOIDCOL.join(",")})` }} />
-          보이드 {p.voidCount.toLocaleString()}
+          {t("보이드")} {p.voidCount.toLocaleString()}
         </span>
       )}
     </div>
@@ -187,7 +188,7 @@ export function Profile(p: {
     if (peak <= 0) {
       ctx.fillStyle = "#5b6675";
       ctx.font = "22px system-ui";
-      ctx.fillText("이 컬럼에는 도펀트가 없습니다", 16, h / 2);
+      ctx.fillText(t("이 컬럼에는 도펀트가 없습니다"), 16, h / 2);
       return;
     }
 
@@ -230,14 +231,14 @@ export function Profile(p: {
   return (
     <div className="profile">
       <div className="profile-head">
-        <span>농도 vs 깊이 · x={p.x}</span>
+        <span>{t("농도 vs 깊이 · x={0}", p.x)}</span>
         <span className="spacer" />
         {p.lib.sp.key.map((k, i) => (
           <span key={k} className="sp" style={{ color: ["#e0674f", "#5b9bd5", "#63b58a"][i % 3] }}>
             {k}
           </span>
         ))}
-        {xj >= 0 && <span className="xj">접합 깊이 {xj}</span>}
+        {xj >= 0 && <span className="xj">{t("접합 깊이")} {xj}</span>}
       </div>
       <canvas ref={ref} />
     </div>
@@ -298,13 +299,13 @@ export function StepBar(p: {
           disabled={p.chain.length < 2}
           title={
             p.playing
-              ? "멈춥니다. 화살표를 누르거나 레시피를 골라도 멈춥니다"
+              ? t("멈춥니다. 화살표를 누르거나 레시피를 골라도 멈춥니다")
               : atEnd
-                ? "처음부터 순서대로 보여 줍니다"
-                : "여기서부터 순서대로 보여 줍니다"
+                ? t("처음부터 순서대로 보여 줍니다")
+                : t("여기서부터 순서대로 보여 줍니다")
           }
         >
-          {p.playing ? "❚❚ 멈춤" : atEnd ? "↻ 처음부터" : "▶ 자동"}
+          {p.playing ? t("❚❚ 멈춤") : atEnd ? t("↻ 처음부터") : t("▶ 자동")}
         </button>
       )}
       <b className="label">{node?.label ?? ""}</b>
@@ -312,12 +313,12 @@ export function StepBar(p: {
       <span className="spacer" />
       {p.busy ? (
         <span className="busy">
-          계산 중{p.progress ? ` ${p.progress.index + 1}/${p.progress.total}` : ""}…
+          {t("계산 중")}{p.progress ? ` ${p.progress.index + 1}/${p.progress.total}` : ""}…
         </span>
       ) : (
         <>
           {p.mesh && (
-            <span className="ms" title="3D 표면 삼각형 수와 만드는 데 걸린 시간">
+            <span className="ms" title={t("3D 표면 삼각형 수와 만드는 데 걸린 시간")}>
               △ {p.mesh.triangles.toLocaleString()} · {p.mesh.ms.toFixed(0)}ms
             </span>
           )}
@@ -326,8 +327,8 @@ export function StepBar(p: {
               className={`ms${heavy ? " heavy" : ""}`}
               title={
                 heavy
-                  ? "격자와 단계 캐시가 쓰는 메모리입니다. 기판 단계에서 격자를 줄이거나 레시피를 나누세요"
-                  : "격자와 단계 캐시가 쓰는 메모리입니다"
+                  ? t("격자와 단계 캐시가 쓰는 메모리입니다. 기판 단계에서 격자를 줄이거나 레시피를 나누세요")
+                  : t("격자와 단계 캐시가 쓰는 메모리입니다")
               }
             >
               {Math.round(bytes / 1e6)}MB
@@ -359,26 +360,26 @@ export function Diagnostics(p: {
   return (
     <div className="panel diagnostics">
       <h3>
-        진단
+        {t("진단")}
         <span className="counts">
           {c.error > 0 && <b className="sev-error">{c.error}</b>}
           {c.warn > 0 && <b className="sev-warn">{c.warn}</b>}
           {c.info > 0 && <b className="sev-info">{c.info}</b>}
         </span>
       </h3>
-      {p.items.length === 0 && <p className="hint">지적할 것이 없습니다.</p>}
+      {p.items.length === 0 && <p className="hint">{t("지적할 것이 없습니다.")}</p>}
       <ul>
         {p.items.map((d, i) => (
           <li
             key={i}
             className={`diag sev-${d.severity}${d.step === p.step ? " here" : ""}`}
             onClick={() => p.onGoTo(d.step)}
-            title="클릭하면 그 단계로 이동합니다"
+            title={t("클릭하면 그 단계로 이동합니다")}
           >
             <span className={`badge sev-${d.severity}`}>{icon[d.severity]}</span>
             <div>
               <b>
-                {d.step + 1}단계 · {d.title}
+                {t("{0}단계 · {1}", d.step + 1, d.title)}
               </b>
               <span className="detail">{d.detail}</span>
               {d.advice && <span className="advice">{d.advice}</span>}
@@ -413,13 +414,13 @@ export function Probe(p: { view: ViewData; lib: Library; x: number; y: number; n
   return (
     <div className="panel tight">
       <h3>
-        프로브
+        {t("프로브")}
         <span className="counts">
           x={p.x} y={p.y}
         </span>
       </h3>
       {stack.length === 0 ? (
-        <p className="hint">이 컬럼은 비어 있습니다.</p>
+        <p className="hint">{t("이 컬럼은 비어 있습니다.")}</p>
       ) : (
         <table className="stack">
           <tbody>
@@ -449,8 +450,7 @@ export function Probe(p: { view: ViewData; lib: Library; x: number; y: number; n
       )}
       {vs.cells > 0 && (
         <p className="voidline">
-          보이드 {vs.cells.toLocaleString()}셀 · 덩어리 {vs.components}개 · 최대{" "}
-          {vs.largest.toLocaleString()}셀
+          {t("보이드 {0}셀 · 덩어리 {1}개 · 최대 {2}셀", vs.cells.toLocaleString(), vs.components, vs.largest.toLocaleString())}
         </p>
       )}
     </div>

@@ -16,7 +16,7 @@ for (const [name, spec] of [
   ["phone-land", { ...devices["iPhone 13 landscape"] }],
   ["tablet", { ...devices["iPad Mini"] }],
 ]) {
-  const ctx = await b.newContext(spec);
+  const ctx = await b.newContext({ ...spec, locale: "ko-KR" });
   const p = await ctx.newPage();
   const errs = [];
   p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
