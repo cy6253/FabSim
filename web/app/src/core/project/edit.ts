@@ -10,6 +10,7 @@
 import { NODE_SPEC_BY_TYPE, defaultParams } from "./nodes";
 import { indexGraph } from "./graph";
 import type { Project, RecipeNode } from "./types";
+import { t } from "../../i18n";
 
 let counter = 0;
 /** 충돌하지 않는 노드 id. 시간과 카운터를 같이 써서 같은 밀리초에도 안 겹친다. */
@@ -25,7 +26,7 @@ export function newNodeId(prefix = "n"): string {
 export function insertStep(p: Project, type: string, after?: string): { project: Project; id: string } {
   const id = newNodeId();
   const spec = NODE_SPEC_BY_TYPE[type];
-  if (!spec) throw new Error(`모르는 노드 종류: ${type}`);
+  if (!spec) throw new Error(t("모르는 노드 종류: {0}", type));
 
   const node: RecipeNode = { id, type, params: defaultParams(type) };
   const edges = p.edges.map((e) => ({ ...e }));

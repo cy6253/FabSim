@@ -6,6 +6,7 @@
  */
 import { EMPTY } from "../materials";
 import { at, type Sim } from "../grid";
+import { t } from "../../i18n";
 
 /**
  * 이온 주입 — 마스크 광선 + 3D 가우시안.
@@ -189,7 +190,7 @@ export function opAnneal(
   const dfac = s.lib.mat.diffusionFactor;
   // 호출자가 준 필드만큼만 돈다. 종 표보다 많이 주면 relD가 없으므로 거부한다.
   if (conc.length > s.lib.sp.count)
-    throw new Error(`도핑 필드가 종 표보다 많습니다: ${conc.length} > ${s.lib.sp.count}`);
+    throw new Error(t("도핑 필드가 종 표보다 많습니다: {0} > {1}", conc.length, s.lib.sp.count));
 
   for (let sp = 0; sp < conc.length; sp++) {
     const f = conc[sp],

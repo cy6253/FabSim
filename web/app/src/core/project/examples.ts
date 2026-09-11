@@ -464,7 +464,16 @@ export interface ExampleRecipe {
  * validateProject가 노드와 마스크는 새로 만들지만 간선까지는 아니라, 확실하게
  * 한 번 복사해서 넘긴다. 60KB 한 번 훑는 값이라 여는 순간에만 든다.
  */
-const fromFile = (raw: unknown) => () => validateProject(JSON.parse(JSON.stringify(raw)));
+/**
+ * 파일 그대로 실은 예제. 이름과 단계 메모는 한국어 원문이라 열 때 화면 언어로
+ * 옮긴다 — 파일은 손대지 않는다. 사전 검사(i18n.test.ts)가 이 파일의 문장도 센다.
+ */
+const fromFile = (raw: unknown) => () => {
+  const p = validateProject(JSON.parse(JSON.stringify(raw)));
+  p.name = t(p.name);
+  for (const n of p.nodes) if (n.note) n.note = t(n.note);
+  return p;
+};
 
 export const EXAMPLES: ExampleRecipe[] = [
   {

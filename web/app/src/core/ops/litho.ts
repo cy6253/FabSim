@@ -11,6 +11,7 @@ import { EXP_TRANSPARENT, EXP_RESIST } from "../library";
 import { at, type Sim } from "../grid";
 import { ambient } from "../connectivity";
 import { columnTop } from "../measure";
+import { t } from "../../i18n";
 
 /**
  * 라이브러리에서 코팅에 쓸 PR을 고른다 — 노광되는 형태가 있는 첫 PR.
@@ -19,7 +20,7 @@ import { columnTop } from "../measure";
 export function defaultResist(s: Sim): number {
   const { isResist, exposedForm, count } = s.lib.mat;
   for (let i = 0; i < count; i++) if (isResist[i] && exposedForm[i] >= 0) return i;
-  throw new Error("라이브러리에 노광 가능한 PR이 없습니다");
+  throw new Error(t("라이브러리에 노광 가능한 PR이 없습니다"));
 }
 
 /**

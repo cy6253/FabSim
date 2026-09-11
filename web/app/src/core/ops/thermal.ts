@@ -13,6 +13,7 @@ import { semiconductorsOf } from "../library";
 import { XOF, YOF, ZOF, type Sim } from "../grid";
 import { edt3 } from "../edt";
 import { floodTop } from "../connectivity";
+import { t } from "../../i18n";
 
 /**
  * Deal-Grove: 얇을 땐 선형(시간에 비례), 두꺼울 땐 포물선(√시간).
@@ -25,7 +26,7 @@ export function dealGrove(
   table: Record<string, [number, number]> = DG,
 ): number {
   const dg = table[ambience];
-  if (!dg) throw new Error(`알 수 없는 산화 조건: ${ambience}`);
+  if (!dg) throw new Error(t("알 수 없는 산화 조건: {0}", ambience));
   const [A, Bc] = dg;
   const tau = Bc > 0 ? (x0 * x0 + A * x0) / Bc : 0;
   return 0.5 * A * (Math.sqrt(1 + (4 * Bc * (seconds + tau)) / (A * A)) - 1);
@@ -45,7 +46,7 @@ export function dealGroveTime(
   table: Record<string, [number, number]> = DG,
 ): number {
   const dg = table[ambience];
-  if (!dg) throw new Error(`알 수 없는 산화 조건: ${ambience}`);
+  if (!dg) throw new Error(t("알 수 없는 산화 조건: {0}", ambience));
   const [A, Bc] = dg;
   if (Bc <= 0) return 0;
   const tau = (x0 * x0 + A * x0) / Bc;
@@ -351,7 +352,7 @@ export function segregate(
   if (!po.length) return;
   const seg = s.lib.sp.segregation;
   if (conc.length > s.lib.sp.count)
-    throw new Error(`도핑 필드가 종 표보다 많습니다: ${conc.length} > ${s.lib.sp.count}`);
+    throw new Error(t("도핑 필드가 종 표보다 많습니다: {0} > {1}", conc.length, s.lib.sp.count));
   for (let sp = 0; sp < conc.length; sp++) {
     const f = conc[sp],
       w = seg[sp] / (1 + seg[sp]);
@@ -384,7 +385,7 @@ export interface SilicideRecipe {
 /** 라이브러리의 첫 실리사이드 레시피. 호출자가 명시하지 않았을 때 쓴다. */
 export function defaultSilicide(s: Sim): SilicideRecipe {
   const r = s.lib.proc.silicides[0];
-  if (!r) throw new Error("라이브러리에 실리사이드 레시피가 없습니다");
+  if (!r) throw new Error(t("라이브러리에 실리사이드 레시피가 없습니다"));
   const ix = s.lib.mat.index;
   return {
     semiconductors: semiconductorsOf(r).map((m) => ix[m]),

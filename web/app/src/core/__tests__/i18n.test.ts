@@ -14,6 +14,7 @@ import { t } from "../../i18n";
 import { NODE_SPECS } from "../project/nodes";
 import materialsJson from "../data/materials.json";
 import processesJson from "../data/processes.json";
+import cmosJson from "../project/recipes/cmos.fabsim.json";
 
 const HAN = /[가-힣]/;
 const SRC = path.resolve(__dirname, "../..");
@@ -43,7 +44,7 @@ function keysIn(file: string): string[] {
   return keys;
 }
 
-/** 표의 이름·설명은 라이브러리가 읽을 때 번역한다 — 그것도 키다. */
+/** 코드 밖의 키 — 표의 이름·설명, 파일로 실은 레시피의 이름·메모. 읽을 때 번역한다. */
 function dataKeys(): string[] {
   const out: string[] = [];
   for (const table of [materialsJson, processesJson] as unknown as Record<string, unknown>[])
@@ -51,6 +52,11 @@ function dataKeys(): string[] {
       if (Array.isArray(v))
         for (const e of v as { name?: string; teaches?: string }[])
           for (const s of [e.name, e.teaches]) if (typeof s === "string" && HAN.test(s)) out.push(s);
+  // 파일 그대로 실은 예제 — 이름과 단계 메모를 열 때 옮긴다 (examples.ts fromFile)
+  for (const r of [cmosJson] as { name: string; nodes: { note?: string }[] }[]) {
+    if (HAN.test(r.name)) out.push(r.name);
+    for (const n of r.nodes) if (n.note && HAN.test(n.note)) out.push(n.note);
+  }
   return out;
 }
 

@@ -687,6 +687,28 @@ export const EN: Record<string, string> = {
   // ---- src/core/ops/deposit.ts
   "균일 · EDT 없음": "uniform · no EDT",
   "EDT 1 · 전선 {0}": "EDT 1 · front {0}",
+  // ---- src/core/ops/dope.ts
+  "도핑 필드가 종 표보다 많습니다: {0} > {1}": "More doping fields than species in the table: {0} > {1}",
+  // ---- src/core/ops/thermal.ts
+  "알 수 없는 산화 조건: {0}": "Unknown oxidation condition: {0}",
+  "라이브러리에 실리사이드 레시피가 없습니다": "The library has no silicide recipe",
+  // ---- src/core/ops/litho.ts
+  "라이브러리에 노광 가능한 PR이 없습니다": "The library has no exposable resist",
+  // ---- src/core/project/graph.ts
+  "공정 그래프에 순환이 있습니다: {0}": "The process graph has a cycle: {0}",
+  // ---- src/core/project/recipes/cmos.fabsim.json
+  "CMOS 인버터 — 두 형의 소자를 한 웨이퍼에": "CMOS inverter — both device types on one wafer",
+  "LDD — 게이트 옆 얕고 옅은 확장. 도즈가 너무 옅으면 드레인 역바이어스에 확장 영역이 통째로 공핍돼 채널과 드레인이 끊긴다. 0.1에서 실제로 그랬다": "LDD — a shallow, light extension beside the gate. Too light a dose and the drain's reverse bias depletes the whole extension, cutting the channel off from the drain. At 0.1 that is exactly what happened",
+  "pLDD — 위와 같은 이유로 0.4": "pLDD — 0.4 for the same reason as above",
+  "패시베이션. 다 만든 칩을 덮어 보호한다": "Passivation. Covers the finished chip to protect it",
+  "여기부터 패드 개구부. 칩을 보호막으로 덮었으니, 바깥과 전선을 이을 자리만 다시 뚫는다": "Pad openings from here on. The chip is under its protective film, so only the spots where wires connect to the outside are reopened",
+  "보호막을 뚫어 METAL2 패드를 드러낸다. 텅스텐은 이 식각액이 못 건드려 그 위에서 멎는다": "Punches through the passivation to expose the METAL2 pads. This etchant cannot touch tungsten, so it stops on it",
+  "여기부터 전극 넷. 구조는 하나도 안 바꾼다 — 탐침을 어디에 내리는지만 정한다. 이 패드는 왼쪽 레일에 붙어 NMOS 소스와 P-웰 탭까지 이어진다": "The four electrodes start here. They change nothing in the structure — they only say where the probes land. This pad joins the left rail, which runs to the NMOS source and the P-well tap",
+  "오른쪽 레일 — PMOS 소스와 N-웰 탭": "Right rail — PMOS source and N-well tap",
+  "아래 가운데 배선이 두 게이트를 한 줄로 잇는다. 측정 탭에서 이것을 0 → 1.8V로 훑어 보라": "The lower middle wire ties both gates together. Sweep it from 0 to 1.8 V in the Measure tab",
+  "위 가운데 배선이 두 드레인을 잇는다. 이 노드를 지우면 출력이 풀려나 전위 색칠에서 입력 반대로 뒤집히는 것을 볼 수 있다": "The upper middle wire joins both drains. Delete this node and the output floats free — in the potential view you can watch it flip opposite to the input",
+  // ---- src/main.tsx
+  "공정 순서를 자유롭게 설계하고 그 결과를 단면으로 보는 교육용 시뮬레이터": "An educational simulator — design a process sequence freely and see the result in cross-section",
   // ---- 노드 카테고리 (nodes.ts 리터럴 타입 — RecipeList가 t(cat)로 지나간다)
   "리소그래피": "Lithography",
   "열공정": "Thermal",

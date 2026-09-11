@@ -9,6 +9,7 @@
  * 분기가 안 됐다. 여기서는 **잎을 하나 고르고 거기까지의 경로**를 실행한다.
  */
 import type { Project, RecipeNode } from "./types";
+import { t } from "../../i18n";
 
 export interface GraphIndex {
   byId: Record<string, RecipeNode>;
@@ -66,7 +67,7 @@ export function chainTo(p: Project, leafId: string, g = indexGraph(p)): RecipeNo
   const seen = new Set<string>();
   let cur: string | undefined = leafId;
   while (cur) {
-    if (seen.has(cur)) throw new Error(`공정 그래프에 순환이 있습니다: ${cur}`);
+    if (seen.has(cur)) throw new Error(t("공정 그래프에 순환이 있습니다: {0}", cur));
     seen.add(cur);
     const n = g.byId[cur];
     if (!n) break;
