@@ -19,8 +19,22 @@
  * 테스트당 한 번이면 어떤 한 테스트도 60초를 안 넘는 한 안전하다 (가장 긴 것이
  * 40초다). 비용은 테스트당 1틱이다.
  */
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
 
 afterEach(async () => {
   await new Promise((r) => setTimeout(r, 0));
 });
+
+/*
+ * 테스트는 한국어로 돈다 — 기계의 언어와 상관없이.
+ *
+ * 진단·오류 문구를 한국어 원문으로 단언하는 테스트가 많다. i18n.ts는 "Node에는
+ * navigator가 없으니 한국어"로 떨어지길 기대했는데, Node 21부터 navigator가
+ * 생겼고 그 language는 OS 언어를 따른다. 한국어 Windows에서는 통과하고, 영어인
+ * CI(ubuntu)에서는 열 건이 영어 문구를 받아 깨졌다 — 9/11 영어 화면 이후 CI가
+ * 줄곧 붉었던 이유다.
+ *
+ * 설정 파일은 테스트 파일보다 먼저 돌므로, i18n 모듈이 언어를 정하는 순간에는
+ * 이미 고정돼 있다.
+ */
+vi.stubGlobal("navigator", { language: "ko-KR" });
