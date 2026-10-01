@@ -1,6 +1,6 @@
 ---
 name: fabsim3d-current
-description: 전류 시뮬레이션 — 비선형 σ 반복으로 정류·채널까지. 코어·화면 완료, feature/current 브랜치
+description: 전류 시뮬레이션 — 비선형 σ 반복으로 정류·채널까지. 코어·화면 완료, main에 병합됨(2026-09-08)
 metadata:
   type: project
 ---
