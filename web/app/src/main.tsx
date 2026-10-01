@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./ui/App";
@@ -13,3 +14,16 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+
+/*
+ * 오프라인 — 한 번 열어 본 브라우저는 네트워크 없이도 연다 (sw/sw.js).
+ *
+ * 빌드에서만 등록한다. 개발 서버에는 sw.js가 없고, 있더라도 캐시가 방금 고친
+ * 코드를 가리면 무엇을 보고 있는지 알 수 없게 된다. 등록이 실패해도(사생활
+ * 보호 모드 등) 앱은 그대로 돈다 — 오프라인만 안 될 뿐이다.
+ */
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}

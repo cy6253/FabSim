@@ -92,6 +92,10 @@ jobs:
       - name: 좁은 화면 (폰·태블릿)
         run: npm run smoke:narrow -- http://localhost:5200/FabSim/
 
+      # 서버를 제 손으로 띄웠다가 죽이므로 위의 5200과 다른 포트를 쓴다.
+      - name: 오프라인 (서버를 끄고 새로고침)
+        run: npm run smoke:offline
+
       - name: 스크린샷 남기기
         if: always()
         uses: actions/upload-artifact@v4

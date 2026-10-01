@@ -8,6 +8,23 @@
     <meta name="theme-color" content="#0b0f15" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <!--
+      링크 미리보기 (카카오톡·슬랙·디스코드 등).
+      크롤러는 스크립트를 안 돌리므로 여기 박힌 글자만 본다 — 언어 전환과 무관하게 한국어다.
+      주소는 절대 경로여야 한다(크롤러 다수가 상대 경로를 못 푼다). 사이트 주소는 .env의 VITE_SITE_URL.
+      og.png는 scripts/ogshot.mjs가 실제 화면을 찍어 만든다.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FabSim3D" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:url" content="%VITE_SITE_URL%" />
+    <meta property="og:title" content="FabSim3D — 반도체 공정 시뮬레이터" />
+    <meta property="og:description" content="공정 순서를 자유롭게 설계하고 그 결과를 단면으로 보는 교육용 시뮬레이터" />
+    <meta property="og:image" content="%VITE_SITE_URL%og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="FabSim3D 화면 — 공정 단계 목록과 웨이퍼 3D 단면" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>

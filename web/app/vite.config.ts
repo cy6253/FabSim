@@ -1,6 +1,7 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { execSync } from "node:child_process";
+import { serviceWorker } from "./sw/plugin";
 
 /**
  * 빌드 도장.
@@ -20,7 +21,8 @@ function stamp(): string {
 export default defineConfig({
   // 상대 경로로 빌드한다 — GitHub Pages 같은 하위 경로 호스팅에서도 그대로 돈다.
   base: "./",
-  plugins: [react()],
+  // 오프라인 — dist를 다 만든 뒤 그 목록으로 sw.js를 쓴다 (sw/plugin.ts).
+  plugins: [react(), serviceWorker()],
   define: { __BUILD__: JSON.stringify(stamp()) },
   // 시뮬레이션 코어는 프레임워크 무관한 순수 TS다 (설계: fabsim3d-stack).
   // 테스트는 node 환경에서 돌려 DOM 없이 코어만 검증한다.
